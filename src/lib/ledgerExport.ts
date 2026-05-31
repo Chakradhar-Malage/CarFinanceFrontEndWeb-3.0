@@ -54,6 +54,7 @@ function ledgerExportSuffix(range: LedgerDateRange): string {
 }
 
 export function buildTallyLedgerHtml(opts: {
+  generatedAt: Date;
   brand: LedgerBrand;
   customerName: string;
   dateRange: LedgerDateRange;
@@ -184,7 +185,10 @@ export function printTallyLedgerPdf(opts: {
     window.alert('No ledger lines in the selected period to export.');
     return;
   }
-  const html = buildTallyLedgerHtml(opts);
+  const html = buildTallyLedgerHtml({
+  ...opts,
+  generatedAt: new Date(),
+});
   const w = window.open('', '_blank');
   if (!w) {
     window.alert('Popup blocked. Allow popups to print or save as PDF.');
