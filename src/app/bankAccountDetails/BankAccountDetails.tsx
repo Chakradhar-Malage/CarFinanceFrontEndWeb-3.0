@@ -1,23 +1,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
-import { useRouter, useSearchParams } from 'next/navigation';
-import Modal from 'react-modal';
-import { globalState } from '../../globalState'; // Adjust path as needed
+import React, { useState, useEffect } from "react";
+import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
+import Modal from "react-modal";
+import { globalState } from "../../globalState"; // Adjust path as needed
+import apiClient from "../../lib/api/apiClient";
 
 // Set app element for react-modal on client-side
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   Modal.setAppElement(document.body);
 }
 
 const BankAccountDetails = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const bankName = searchParams.get('bankName') || '';
+  const bankName = searchParams.get("bankName") || "";
   const UserName = globalState.UserName;
 
   // State to hold account details (fetched from API)
@@ -26,32 +27,31 @@ const BankAccountDetails = () => {
   // States for transaction form
   const [showTransactionForm, setShowTransactionForm] = useState(false);
   const [transactionType, setTransactionType] = useState<string | null>(null); // 'credit' or 'debit'
-  const [amount, setAmount] = useState('');
-  const [description, setDescription] = useState('');
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Options for view transactions
-  const options = [
-    { title: 'View Transactions', key: 'transactions' },
-  ];
+  const options = [{ title: "View Transactions", key: "transactions" }];
 
   // Function to fetch all accounts, then filter for the current account by bankName
   const fetchAccountData = async () => {
     try {
-      const response = await fetch('http://72.61.245.17:3000/api/accounts');
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Error fetching accounts:', errorData.message);
-        return;
-      }
-      const data = await response.json();
+      const response = await apiClient.get("/api/accounts");
+
+      const data = response.data;
+
       // Find the account that matches the bankName
       const found = data.accounts.find((acc: any) => acc.name === bankName);
+
       if (found) {
         setAccount(found);
       }
-    } catch (error) {
-      console.error('Error fetching account data:', error);
+    } catch (error: any) {
+      console.error(
+        "Error fetching account data:",
+        error.response?.data || error,
+      );
     }
   };
 
@@ -61,7 +61,7 @@ const BankAccountDetails = () => {
 
   // Handler for view transactions option
   const handleOptionPress = (optionKey: string) => {
-    if (optionKey === 'transactions') {
+    if (optionKey === "transactions") {
       router.push(`/TransactionsScreen?bankName=${bankName}`);
     }
   };
@@ -74,15 +74,15 @@ const BankAccountDetails = () => {
 
   const handleCancelTransaction = () => {
     setShowTransactionForm(false);
-    setAmount('');
-    setDescription('');
+    setAmount("");
+    setDescription("");
     setTransactionType(null);
   };
 
   // Submit a transaction and refresh account data afterward
   const handleSubmitTransaction = async () => {
     if (!amount || isNaN(parseFloat(amount))) {
-      window.alert('Please enter a valid amount');
+      window.alert("Please enter a valid amount");
       return;
     }
     setIsSubmitting(true);
@@ -95,62 +95,54 @@ const BankAccountDetails = () => {
     };
 
     try {
-      const response = await fetch('http://72.61.245.17:3000/api/transactions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
+      await apiClient.post("/api/transactions", payload);
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        window.alert(errorData.message || 'Something went wrong');
-        setIsSubmitting(false);
-        return;
-      }
-
-      const data = await response.json();
-      // console.log('Transaction successful:', data);
-      window.alert('Transaction processed successfully');
+      window.alert("Transaction processed successfully");
 
       // Reset form and close modal
       setShowTransactionForm(false);
-      setAmount('');
-      setDescription('');
+      setAmount("");
+      setDescription("");
       setTransactionType(null);
+
       // Refresh account details to display updated current balance
       fetchAccountData();
-    } catch (error) {
-      console.error('API Error:', error);
-      window.alert('Unable to process transaction at this time.');
+    } catch (error: any) {
+      console.error("API Error:", error.response?.data || error);
+
+      window.alert(
+        error.response?.data?.message ||
+          "Unable to process transaction at this time.",
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
-
   return (
     <div className="container">
       {/* Header Section */}
       <div className="headerContainer">
-        <Image 
+        <Image
           className="usrimg"
-          src="/images/usericon.png" 
-          alt="User Icon" 
-          width={50} 
-          height={50} 
+          src="/images/usericon.png"
+          alt="User Icon"
+          width={50}
+          height={50}
         />
         <div className="userInfo">
           <p className="helloname">Hello,</p>
           <p className="username">{UserName}</p>
         </div>
-        <button className="logoutButton" onClick={() => console.log('Logout pressed')}>
-          <Image 
+        <button
+          className="logoutButton"
+          onClick={() => console.log("Logout pressed")}
+        >
+          <Image
             className="logoutimg"
-            src="/images/Logout.png" 
-            alt="Logout" 
-            width={25} 
-            height={25} 
+            src="/images/Logout.png"
+            alt="Logout"
+            width={25}
+            height={25}
           />
         </button>
       </div>
@@ -160,14 +152,20 @@ const BankAccountDetails = () => {
       <div className="selectedBankContainer">
         <p className="selectedBankText">{bankName} Account Details</p>
         {account && (
-          <p className="balanceText">Current Balance: Rs. {account.current_balance}</p>
+          <p className="balanceText">
+            Current Balance: Rs. {account.current_balance}
+          </p>
         )}
       </div>
 
       {/* Options List */}
       <div className="optionsContainer">
         {options.map((option) => (
-          <button key={option.key} className="optionButton" onClick={() => handleOptionPress(option.key)}>
+          <button
+            key={option.key}
+            className="optionButton"
+            onClick={() => handleOptionPress(option.key)}
+          >
             {option.title}
           </button>
         ))}
@@ -175,24 +173,32 @@ const BankAccountDetails = () => {
 
       {/* Credit and Debit Buttons */}
       <div className="transactionRow">
-        <button className="transactionButton" onClick={() => handleTransactionPress('credit')}>
+        <button
+          className="transactionButton"
+          onClick={() => handleTransactionPress("credit")}
+        >
           Credit
         </button>
-        <button className="transactionButton" onClick={() => handleTransactionPress('debit')}>
+        <button
+          className="transactionButton"
+          onClick={() => handleTransactionPress("debit")}
+        >
           Debit
         </button>
       </div>
 
       {/* Transaction Form Modal */}
-      <Modal 
-        isOpen={showTransactionForm} 
-        onRequestClose={handleCancelTransaction} 
+      <Modal
+        isOpen={showTransactionForm}
+        onRequestClose={handleCancelTransaction}
         className="modalContainer"
         overlayClassName="modalOverlay"
       >
         <div className="modalContent">
           <p className="modalTitle">
-            {transactionType === 'credit' ? 'Credit Transaction' : 'Debit Transaction'}
+            {transactionType === "credit"
+              ? "Credit Transaction"
+              : "Debit Transaction"}
           </p>
           <input
             className="input"
@@ -204,16 +210,28 @@ const BankAccountDetails = () => {
           <input
             className="input"
             type="text"
-            placeholder={transactionType === 'credit' ? 'Description of credit:' : 'Reason for debit?'}
+            placeholder={
+              transactionType === "credit"
+                ? "Description of credit:"
+                : "Reason for debit?"
+            }
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
           <div className="modalButtonRow">
-            <button className="modalButton" onClick={handleCancelTransaction} disabled={isSubmitting}>
+            <button
+              className="modalButton"
+              onClick={handleCancelTransaction}
+              disabled={isSubmitting}
+            >
               Cancel
             </button>
-            <button className="modalButton" onClick={handleSubmitTransaction} disabled={isSubmitting}>
-              {isSubmitting ? 'Submitting...' : 'Submit'}
+            <button
+              className="modalButton"
+              onClick={handleSubmitTransaction}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Submitting..." : "Submit"}
             </button>
           </div>
         </div>
@@ -258,7 +276,7 @@ const BankAccountDetails = () => {
           height: 25px;
         }
         .separator {
-          border-bottom: 1px solid rgb(0,0,0);
+          border-bottom: 1px solid rgb(0, 0, 0);
           margin: 0 20px 10px;
         }
         .selectedBankContainer {
@@ -318,7 +336,7 @@ const BankAccountDetails = () => {
           left: 0;
           right: 0;
           bottom: 0;
-          background-color: rgba(0,0,0,0.5);
+          background-color: rgba(0, 0, 0, 0.5);
           display: flex;
           justify-content: center;
           align-items: center;
@@ -364,10 +382,15 @@ const BankAccountDetails = () => {
           cursor: pointer;
         }
         @media (max-width: 600px) {
-          .headerContainer, .separator, .selectedBankContainer, .optionsContainer, .transactionRow {
+          .headerContainer,
+          .separator,
+          .selectedBankContainer,
+          .optionsContainer,
+          .transactionRow {
             margin: 10px;
           }
-          .optionButton, .transactionButton {
+          .optionButton,
+          .transactionButton {
             font-size: 14px;
             padding: 12px 15px;
           }
