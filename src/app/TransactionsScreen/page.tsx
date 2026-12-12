@@ -4,6 +4,7 @@
 
 import { Suspense, useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
+import apiClient from "@/lib/api/apiClient";
 
 interface Transaction {
   id: string;
@@ -30,37 +31,30 @@ function TransactionsScreenContent() {
   const fetchTransactions = useCallback(async () => {
     setIsLoading(true);
     try {
-      let url = `http://72.61.245.17:3000/api/transactions?bankName=${encodeURIComponent(
-        bankName || ""
-      )}`;
+      const params: Record<string, string> = {
+        bankName: bankName || "",
+      };
 
       if (filter === "custom") {
         if (!customStartDate || !customEndDate) {
           window.alert(
-            "Validation Error: Please select both start and end dates for custom filter."
+            "Validation Error: Please select both start and end dates for custom filter.",
           );
           setIsLoading(false);
           return;
         }
-        url += `&filter=custom&start_date=${encodeURIComponent(
-          customStartDate
-        )}&end_date=${encodeURIComponent(customEndDate)}`;
+
+        params.start_date = customStartDate;
+        params.end_date = customEndDate;
       } else {
-        url += `&filter=${filter}`;
+        params.filter = filter;
       }
 
-      const response = await fetch(url);
-      if (!response.ok) {
-        const errorData = await response.json();
-        window.alert(
-          errorData.message ||
-            "Something went wrong fetching transactions."
-        );
-        setIsLoading(false);
-        return;
-      }
-      const data = await response.json();
-      setTransactions(data.transactions);
+      const response = await apiClient.get("/api/transactions", {
+        params,
+      });
+
+      setTransactions(response.data.transactions);
     } catch (error) {
       console.error("Error fetching transactions:", error);
       window.alert("Unable to fetch transactions.");
@@ -96,10 +90,10 @@ function TransactionsScreenContent() {
             {opt === "last7days"
               ? "Last 7 Days"
               : opt === "lastMonth"
-              ? "Last Month"
-              : opt === "last3Months"
-              ? "Last 3 Months"
-              : "Custom"}
+                ? "Last Month"
+                : opt === "last3Months"
+                  ? "Last 3 Months"
+                  : "Custom"}
           </button>
         ))}
       </div>
@@ -140,7 +134,9 @@ function TransactionsScreenContent() {
             <div style={{ ...styles.headerCell, minWidth: 100 }}>Date</div>
             <div style={{ ...styles.headerCell, minWidth: 80 }}>Type</div>
             <div style={{ ...styles.headerCell, minWidth: 80 }}>Amount</div>
-            <div style={{ ...styles.headerCell, minWidth: 200 }}>Description</div>
+            <div style={{ ...styles.headerCell, minWidth: 200 }}>
+              Description
+            </div>
           </div>
           {transactions.length === 0 ? (
             <p style={{ ...styles.noTransactions, textAlign: "center" }}>
