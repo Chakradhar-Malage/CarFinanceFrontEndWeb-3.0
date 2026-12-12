@@ -3,7 +3,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
+import apiClient from "@/lib/api/apiClient";
+import { getApiBaseUrl } from "@/lib/apiBase";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import moment from "moment-timezone";
@@ -27,9 +28,7 @@ export default function ViewQuotations() {
   useEffect(() => {
     const fetchQuotations = async () => {
       try {
-        const response = await axios.get(
-          "http://72.61.245.17:3000/allquotations",
-        );
+        const response = await apiClient.get("/allquotations");
 
         setQuotations(response.data as Quotation[]);
 
@@ -52,10 +51,8 @@ export default function ViewQuotations() {
     }
 
     try {
-      const response = await axios.get(
-        `http://72.61.245.17:3000/quotations/customer/${encodeURIComponent(
-          searchName.trim(),
-        )}`,
+      const response = await apiClient.get(
+        `/quotations/customer/${encodeURIComponent(searchName.trim())}`
       );
 
       setFilteredQuotations(response.data as Quotation[]);
@@ -78,9 +75,7 @@ export default function ViewQuotations() {
 
     const encodedCustomerName = encodeURIComponent(customerName.trim());
 
-    const url = `http://72.61.245.17:3000/quotations/${encodedCustomerName}/${formattedDate}/download`;
-
-    console.log("í ½í» ï¸ Download URL:", url);
+    const url = `${getApiBaseUrl()}/quotations/${encodedCustomerName}/${formattedDate}/download`;
 
     window.open(url, "_blank");
   };
