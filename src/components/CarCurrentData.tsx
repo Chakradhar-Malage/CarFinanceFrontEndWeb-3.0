@@ -5,8 +5,8 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import axios from 'axios';
 import { globalState, saveGlobalState } from '../globalState';
+import apiClient from '@/lib/api/apiClient';
 
 interface CarDataResponse {
   data: any[];
@@ -21,7 +21,7 @@ const CarCurrentData = () => {
 
   const fetchCarData = async () => {
     try {
-      const response = await axios.get<CarDataResponse>('http://72.61.245.17:3000/allentries');
+      const response = await apiClient.get<CarDataResponse>('/allentries');
       const { data, totalPendingAmount, totalCount } = response.data;
       setCarData(data);
       globalState.totalPendingAmount = totalPendingAmount;

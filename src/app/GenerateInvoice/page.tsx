@@ -2,8 +2,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import axios from "axios";
-import { getApiBaseUrl } from "@/lib/apiBase";
 import { decimalInputSlotProps } from "@/lib/numericFieldProps";
 import {
   Button,
@@ -13,6 +11,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import apiClient from "@/lib/api/apiClient";
 
 interface Customer {
   name: string;
@@ -45,8 +44,7 @@ const GenerateInvoice = () => {
   ]);
 
   useEffect(() => {
-    axios
-      .get(`${getApiBaseUrl()}/customers`)
+    apiClient.get("/customers")
       .then((response) => {
         setCustomersList(response.data as Customer[]);
       })
@@ -85,7 +83,7 @@ const GenerateInvoice = () => {
 
   const generateInvoice = async () => {
     try {
-      const response = await axios.post(`${getApiBaseUrl()}/generate-bill`, {
+      const response = await apiClient.post("/generate-bill", {
         customerName: customerDetails.name,
         customerMobile: customerDetails.mobile,
         customerAddress: customerDetails.address,

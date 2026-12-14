@@ -3,7 +3,6 @@
 "use client"; // Ensures it's a client-side component in Next.js
 
 import { useState, useEffect } from "react";
-import axios from "axios";
 import {
   Button,
   Card,
@@ -13,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import { decimalInputSlotProps } from "@/lib/numericFieldProps";
+import apiClient from "@/lib/api/apiClient";
 
 const GenerateQuotation = () => {
   const [isNewCustomer, setIsNewCustomer] = useState<boolean>(true);
@@ -31,8 +31,8 @@ const GenerateQuotation = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   useEffect(() => {
-    axios
-      .get("http://72.61.245.17:3000/quotation-customers")
+    apiClient
+      .get("/quotation-customers")
       .then((response) => setCustomersList(response.data as any[]))
       .catch((error) => console.error("Error fetching customers:", error));
   }, []);
@@ -72,21 +72,18 @@ const GenerateQuotation = () => {
 
   const generateInvoice = async () => {
     try {
-      const response = await axios.post(
-        "http://72.61.245.17:3000/generate-quotation",
-        {
-          customerName: customerDetails.name.trim(),
-          customerMobile: customerDetails.mobile.trim(),
-          customerAddress: customerDetails.address.trim(),
-          customerGstin: customerDetails.gstin.trim(),
-          termsConditions: customerDetails.termsConditions.trim() || "N/A",
-          products: products.map((product) => ({
-            name: product.name.trim(),
-            quantity: parseFloat(product.quantity),
-            rate: parseFloat(product.rate),
-          })),
-        },
-      );
+      const response = await apiClient.post("/generate-quotation", {
+        customerName: customerDetails.name.trim(),
+        customerMobile: customerDetails.mobile.trim(),
+        customerAddress: customerDetails.address.trim(),
+        customerGstin: customerDetails.gstin.trim(),
+        termsConditions: customerDetails.termsConditions.trim() || "N/A",
+        products: products.map((product) => ({
+          name: product.name.trim(),
+          quantity: parseFloat(product.quantity),
+          rate: parseFloat(product.rate),
+        })),
+      });
 
       if (response.status === 200) {
         alert("Quotation generated successfully!");

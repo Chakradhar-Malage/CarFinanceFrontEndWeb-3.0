@@ -1,10 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-
 "use client"; // Ensures it runs in the browser
 
 import { useState, useEffect } from "react";
-import axios from "axios";
 import {
   Button,
   Card,
@@ -14,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import { decimalInputSlotProps } from "@/lib/numericFieldProps";
+import apiClient from "@/lib/api/apiClient";
 
 const GenerateQuotation = () => {
   const [isNewCustomer, setIsNewCustomer] = useState<boolean>(true);
@@ -26,14 +25,21 @@ const GenerateQuotation = () => {
   });
   const [customersList, setCustomersList] = useState<any[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<any | null>(null);
-  const [products, setProducts] = useState<{ name: string; quantity: string; rate: string }[]>([]);
+  const [products, setProducts] = useState<
+    { name: string; quantity: string; rate: string }[]
+  >([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   useEffect(() => {
-    axios
-      .get("http://72.61.245.17:3000/generator-quotation-customers")
+    apiClient
+      .get("/generator-quotation-customers")
       .then((response) => setCustomersList(response.data as any[]))
-      .catch((error) => console.error("Error fetching customers:", error));
+      .catch((error) =>
+        console.error(
+          "Error fetching customers:",
+          error.response?.data || error,
+        ),
+      );
   }, []);
 
   const handleCustomerChange = (key: string, value: string) => {
@@ -44,7 +50,7 @@ const GenerateQuotation = () => {
     const matchedCustomer = customersList.find(
       (customer) =>
         customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        customer.mobile.includes(searchQuery)
+        customer.mobile.includes(searchQuery),
     );
 
     if (matchedCustomer) {
@@ -71,7 +77,7 @@ const GenerateQuotation = () => {
 
   const generateInvoice = async () => {
     try {
-      const response = await axios.post("http://72.61.245.17:3000/generate-generator-quotation", {
+      const response = await apiClient.post("/generate-generator-quotation", {
         customerName: customerDetails.name,
         customerMobile: customerDetails.mobile,
         customerAddress: customerDetails.address,
@@ -87,9 +93,13 @@ const GenerateQuotation = () => {
       if (response.status === 200) {
         alert("Quotation generated successfully!");
       }
-    } catch (error) {
-      console.error("Error generating quotation:", error);
-      alert("Failed to generate quotation.");
+    } catch (error: any) {
+      console.error(
+        "Error generating quotation:",
+        error.response?.data || error,
+      );
+
+      alert(error.response?.data?.message || "Failed to generate quotation.");
     }
   };
 
@@ -121,7 +131,9 @@ const GenerateQuotation = () => {
             <TextField
               label="Terms & Conditions"
               value={customerDetails.termsConditions}
-              onChange={(e) => handleCustomerChange("termsConditions", e.target.value)}
+              onChange={(e) =>
+                handleCustomerChange("termsConditions", e.target.value)
+              }
               fullWidth
               margin="dense"
               multiline
@@ -152,18 +164,24 @@ const GenerateQuotation = () => {
             <Card className="mb-6 p-4">
               <CardContent>
                 <Typography variant="h6">Customer Details</Typography>
-                {["name", "mobile", "address", "termsConditions"].map((field) => (
-                  <TextField
-                    key={field}
-                    label={`Customer ${field.charAt(0).toUpperCase() + field.slice(1)}`}
-                    value={customerDetails[field as keyof typeof customerDetails]}
-                    onChange={(e) => handleCustomerChange(field, e.target.value)}
-                    fullWidth
-                    margin="dense"
-                    multiline={field === "termsConditions"}
-                    rows={field === "termsConditions" ? 4 : 1}
-                  />
-                ))}
+                {["name", "mobile", "address", "termsConditions"].map(
+                  (field) => (
+                    <TextField
+                      key={field}
+                      label={`Customer ${field.charAt(0).toUpperCase() + field.slice(1)}`}
+                      value={
+                        customerDetails[field as keyof typeof customerDetails]
+                      }
+                      onChange={(e) =>
+                        handleCustomerChange(field, e.target.value)
+                      }
+                      fullWidth
+                      margin="dense"
+                      multiline={field === "termsConditions"}
+                      rows={field === "termsConditions" ? 4 : 1}
+                    />
+                  ),
+                )}
               </CardContent>
             </Card>
           )}
@@ -216,7 +234,11 @@ const GenerateQuotation = () => {
                 />
               </CardContent>
               <CardActions>
-                <Button variant="outlined" color="error" onClick={() => deleteProduct(index)}>
+                <Button
+                  variant="outlined"
+                  color="error"
+                  onClick={() => deleteProduct(index)}
+                >
                   Delete
                 </Button>
               </CardActions>

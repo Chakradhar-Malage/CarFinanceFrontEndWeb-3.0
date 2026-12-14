@@ -1,4 +1,3 @@
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 "use client";
@@ -10,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { globalState } from "../../globalState";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import apiClient from "@/lib/api/apiClient";
 
 type VehicleRecord = {
   id: number;
@@ -30,7 +30,7 @@ const CustomerWiseVehicleDetails = () => {
   const [loading, setLoading] = useState(false);
   const [totalAgreedAmount, setTotalAgreedAmount] = useState(0);
   const [totalExpenses, setTotalExpenses] = useState(0);
-  const [profit, setProfit] = useState(0);
+  const [profit, setProfit] = useState(0);  
 
   // New states for searchable dropdown
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -41,12 +41,11 @@ const CustomerWiseVehicleDetails = () => {
 
   // Fetch unique customers
   useEffect(() => {
-    fetch("http://72.61.245.17:3000/unique-customers")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch customers");
-        return res.json();
+    apiClient
+      .get("/unique-customers")
+      .then((response) => {
+        setCustomers(response.data.customers || []);
       })
-      .then((json) => setCustomers(json.customers || []))
       .catch((err) => console.error("Error fetching customers:", err));
   }, []);
 
@@ -69,7 +68,7 @@ const CustomerWiseVehicleDetails = () => {
 
   // Filtered customers based on search
   const filteredCustomers = customers.filter((name) =>
-    name.toLowerCase().includes(searchQuery.toLowerCase())
+    name.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   // Fetch data for selected customer
@@ -81,30 +80,29 @@ const CustomerWiseVehicleDetails = () => {
 
     setLoading(true);
 
-    const url = new URL("http://72.61.245.17:3000/cleared-details");
-    url.searchParams.set("customer_name", selectedCustomer);
+    const params: Record<string, string> = {
+      customer_name: selectedCustomer,
+    };
 
     if (startDate && endDate) {
-      url.searchParams.set("start_date", startDate);
-      url.searchParams.set("end_date", endDate);
+      params.start_date = startDate;
+      params.end_date = endDate;
     }
 
-    fetch(url.toString())
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((json) => {
-        const rows = (json.data || []) as VehicleRecord[];
+    apiClient
+      .get("/cleared-details", { params })
+      .then((response) => {
+        const rows = (response.data.data || []) as VehicleRecord[];
         setData(rows);
 
         const agg = rows.reduce(
           (sum, r) => sum + parseFloat(r.agreed_amount || "0"),
-          0
+          0,
         );
+
         const exp = rows.reduce(
           (sum, r) => sum + parseFloat(r.total_expenses || "0"),
-          0
+          0,
         );
 
         setTotalAgreedAmount(agg);
@@ -479,7 +477,7 @@ const CustomerWiseVehicleDetails = () => {
           z-index: 10;
           font-size: 15px;
         }
-        
+
         .recordsTable td {
           padding: 12px 15px;
           border-bottom: 1px solid #f0f0f0;
@@ -520,7 +518,7 @@ const CustomerWiseVehicleDetails = () => {
           align-items: center;
           justify-content: space-between;
           cursor: pointer;
-          box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+          box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
         }
         .selectedValue {
           color: #333;
@@ -546,7 +544,7 @@ const CustomerWiseVehicleDetails = () => {
           background: white;
           border: 1px solid #ccc;
           border-radius: 15px;
-          box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+          box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
           z-index: 1000;
           max-height: 300px;
           overflow: hidden;

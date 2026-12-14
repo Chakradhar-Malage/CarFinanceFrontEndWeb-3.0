@@ -4,8 +4,7 @@
 "use client"; // Ensures it runs in the browser
 
 import { useState, useEffect } from "react";
-import axios from "axios";
-import { getApiBaseUrl } from "@/lib/apiBase";
+
 import { decimalInputSlotProps } from "@/lib/numericFieldProps";
 import {
   Button,
@@ -15,6 +14,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import apiClient from "@/lib/api/apiClient";
 
 const GenerateNonGSTInvoice = () => {
   const [isNewCustomer, setIsNewCustomer] = useState<boolean>(true);
@@ -32,8 +32,7 @@ const GenerateNonGSTInvoice = () => {
   const [submitSuccess, setSubmitSuccess] = useState<string>("");
 
   useEffect(() => {
-    axios
-      .get(`${getApiBaseUrl()}/nongstcustomer`)
+    apiClient.get("/nongstcustomer")
       .then((response) => setCustomersList(response.data as any[]))
       .catch((error) => console.error("Error fetching customers:", error));
   }, []);
@@ -73,7 +72,7 @@ const GenerateNonGSTInvoice = () => {
     setSubmitSuccess("");
     setFieldErrors({});
     try {
-      const response = await axios.post(`${getApiBaseUrl()}/generate-nongst-bill`, {
+      const response = await apiClient.post("/generate-nongst-bill", {
         customerName: customerDetails.name,
         customerMobile: customerDetails.mobile,
         customerAddress: customerDetails.address,

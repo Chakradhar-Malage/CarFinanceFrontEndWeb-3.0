@@ -1,20 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import dynamic from 'next/dynamic';
-import axios from 'axios';
-import { useRouter } from 'next/navigation';
-import { getApiBaseUrl } from '@/lib/apiBase';
+import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import apiClient from "@/lib/api/apiClient";
 
 // Dynamically import react-select without SSR.
-const ReactSelect = dynamic(() => import('react-select'), { ssr: false });
+const ReactSelect = dynamic(() => import("react-select"), { ssr: false });
 
 function localDateInputValue(): string {
   const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
+  const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
@@ -22,12 +21,12 @@ const AddPaymentPopup = () => {
   const router = useRouter();
   const [customerList, setCustomerList] = useState<any[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
-  const [paymentAmount, setPaymentAmount] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
   const [paymentReceivedDate, setPaymentReceivedDate] = useState(() =>
-    localDateInputValue()
+    localDateInputValue(),
   );
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -36,38 +35,38 @@ const AddPaymentPopup = () => {
 
   const fetchCustomerNames = async () => {
     try {
-      const response = await axios.get(`${getApiBaseUrl()}/customers`);
+      const response = await apiClient.get("/customers");
       const customers = (response.data as any[]).map((customer: any) => ({
         label: customer.name,
         value: customer.name,
       }));
       setCustomerList(customers);
     } catch (error) {
-      console.error('Error fetching customer names:', error);
+      console.error("Error fetching customer names:", error);
     }
   };
 
   const handleSave = async () => {
-    setError('');
+    setError("");
     if (!selectedCustomer || !paymentAmount) {
-      setError('Please fill all fields.');
+      setError("Please fill all fields.");
       return;
     }
 
     setSaving(true);
     try {
-      const response = await axios.post(`${getApiBaseUrl()}/addPayment`, {
+      const response = await apiClient.post("/addPayment", {
         customer: selectedCustomer.value,
         method: paymentMethod,
         amount: parseFloat(paymentAmount),
         paymentReceivedDate,
       });
       sessionStorage.setItem(
-        'billingLedgerResume',
+        "billingLedgerResume",
         JSON.stringify({
-          ledger: 'gst',
+          ledger: "gst",
           customer: selectedCustomer.value as string,
-        })
+        }),
       );
       const data = response.data as {
         message?: string;
@@ -77,16 +76,12 @@ const AddPaymentPopup = () => {
         data.message ||
         (data.advanceRecorded && data.advanceRecorded > 0
           ? `Advance of ₹${data.advanceRecorded.toFixed(2)} recorded (no pending invoices).`
-          : 'Payment saved successfully.');
+          : "Payment saved successfully.");
       window.alert(msg);
-      router.push('/GstBilling_ledger');
+      router.push("/GstBilling_ledger");
     } catch (error: unknown) {
-      console.error('Error adding payment:', error);
-      let msg = 'Failed to add payment. Please try again.';
-      if (axios.isAxiosError(error) && error.response?.data) {
-        const d = error.response.data as { error?: string };
-        if (typeof d.error === 'string') msg = d.error;
-      }
+      console.error("Error adding payment:", error);
+      const msg = "Failed to add payment. Please try again.";
       setError(msg);
     } finally {
       setSaving(false);
@@ -95,10 +90,10 @@ const AddPaymentPopup = () => {
 
   const clearForm = () => {
     setSelectedCustomer(null);
-    setPaymentAmount('');
-    setPaymentMethod('cash');
+    setPaymentAmount("");
+    setPaymentMethod("cash");
     setPaymentReceivedDate(localDateInputValue());
-    setError('');
+    setError("");
   };
 
   return (
@@ -139,7 +134,7 @@ const AddPaymentPopup = () => {
               <input
                 type="radio"
                 value="cash"
-                checked={paymentMethod === 'cash'}
+                checked={paymentMethod === "cash"}
                 onChange={(e) => setPaymentMethod(e.target.value)}
               />
               Cash
@@ -148,7 +143,7 @@ const AddPaymentPopup = () => {
               <input
                 type="radio"
                 value="bankTransfer"
-                checked={paymentMethod === 'bankTransfer'}
+                checked={paymentMethod === "bankTransfer"}
                 onChange={(e) => setPaymentMethod(e.target.value)}
               />
               Bank Transfer
@@ -157,7 +152,7 @@ const AddPaymentPopup = () => {
               <input
                 type="radio"
                 value="upi"
-                checked={paymentMethod === 'upi'}
+                checked={paymentMethod === "upi"}
                 onChange={(e) => setPaymentMethod(e.target.value)}
               />
               UPI
@@ -174,7 +169,7 @@ const AddPaymentPopup = () => {
             disabled={saving}
             className="bg-purple-600 hover:bg-purple-700 disabled:opacity-60 text-white p-2 rounded w-1/2 mr-2"
           >
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? "Saving…" : "Save"}
           </button>
           <button
             onClick={clearForm}

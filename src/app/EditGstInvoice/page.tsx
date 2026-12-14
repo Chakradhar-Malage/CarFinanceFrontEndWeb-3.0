@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -12,8 +11,9 @@ import {
   Typography,
   CircularProgress,
 } from "@mui/material";
-import { getApiBaseUrl } from "@/lib/apiBase";
+
 import { decimalInputSlotProps } from "@/lib/numericFieldProps";
+import apiClient from "@/lib/api/apiClient";
 
 interface Customer {
   name: string;
@@ -54,20 +54,22 @@ export default function EditGstInvoice() {
     const customer = sp.get("customer") || "";
     const createdRaw = sp.get("created") || "";
     if (!customer || !createdRaw) {
-      setError("Missing customer or created date. Open this page from View Invoices → Edit.");
+      setError(
+        "Missing customer or created date. Open this page from View Invoices → Edit.",
+      );
       setLoading(false);
       return;
     }
     setCustomerParam(customer);
     setCreatedParam(createdRaw);
-    const base = getApiBaseUrl();
-    const url = `${base}/invoices/${encodeURIComponent(customer)}/${encodeURIComponent(createdRaw)}/payload`;
     try {
-      const { data } = await axios.get(url);
+      const { data } = await apiClient.get(
+        `/invoices/${encodeURIComponent(customer)}/${encodeURIComponent(createdRaw)}/payload`,
+      );
       if (!data.editable || !data.payload) {
         setError(
           data.message ||
-            "This invoice cannot be edited (no saved product data)."
+            "This invoice cannot be edited (no saved product data).",
         );
         setLoading(false);
         return;
@@ -82,14 +84,22 @@ export default function EditGstInvoice() {
       const lines = Array.isArray(p.products) ? p.products : [];
       setProducts(
         lines.length
-          ? lines.map((x: { name?: string; quantity?: number; rate?: number; gst?: number; hsn?: string }) => ({
-              name: x.name || "",
-              quantity: String(x.quantity ?? ""),
-              rate: String(x.rate ?? ""),
-              gst: String(x.gst ?? "18"),
-              hsn: String(x.hsn ?? "998717"),
-            }))
-          : [{ name: "", quantity: "", rate: "", gst: "18", hsn: "998717" }]
+          ? lines.map(
+              (x: {
+                name?: string;
+                quantity?: number;
+                rate?: number;
+                gst?: number;
+                hsn?: string;
+              }) => ({
+                name: x.name || "",
+                quantity: String(x.quantity ?? ""),
+                rate: String(x.rate ?? ""),
+                gst: String(x.gst ?? "18"),
+                hsn: String(x.hsn ?? "998717"),
+              }),
+            )
+          : [{ name: "", quantity: "", rate: "", gst: "18", hsn: "998717" }],
       );
       setError(null);
     } catch (e) {
@@ -123,29 +133,30 @@ export default function EditGstInvoice() {
     if (!customerParam || !createdParam) return;
     setSaving(true);
     setError(null);
-    const base = getApiBaseUrl();
-    const url = `${base}/invoices/${encodeURIComponent(customerParam)}/${encodeURIComponent(createdParam)}`;
     try {
-      await axios.put(url, {
-        customerMobile: customerDetails.mobile,
-        customerAddress: customerDetails.address,
-        customerGstin: customerDetails.gstin,
-        products: products.map((product) => ({
-          name: product.name,
-          quantity: parseFloat(product.quantity),
-          rate: parseFloat(product.rate),
-          gst: parseFloat(product.gst),
-          hsn: product.hsn,
-        })),
-      });
+      await apiClient.put(
+        `/invoices/${encodeURIComponent(customerParam)}/${encodeURIComponent(createdParam)}`,
+        {
+          customerMobile: customerDetails.mobile,
+          customerAddress: customerDetails.address,
+          customerGstin: customerDetails.gstin,
+          products: products.map((product) => ({
+            name: product.name,
+            quantity: parseFloat(product.quantity),
+            rate: parseFloat(product.rate),
+            gst: parseFloat(product.gst),
+            hsn: product.hsn,
+          })),
+        },
+      );
       window.alert("Invoice updated successfully.");
       router.push("/ViewInvoices");
     } catch (e: unknown) {
       console.error(e);
-      let msg = "Failed to update invoice.";
-      if (axios.isAxiosError(e) && e.response?.data?.error) {
-        msg = String(e.response.data.error);
-      }
+      const msg = "Failed to update invoice.";
+      // if (axios.isAxiosError(e) && e.response?.data?.error) {
+      //   msg = String(e.response.data.error);
+      // }
       setError(msg);
     } finally {
       setSaving(false);
@@ -176,16 +187,30 @@ export default function EditGstInvoice() {
           <Typography variant="h6" gutterBottom>
             Customer (name is fixed for this invoice)
           </Typography>
-          <TextField label="Customer name" value={customerDetails.name} fullWidth margin="normal" disabled />
+          <TextField
+            label="Customer name"
+            value={customerDetails.name}
+            fullWidth
+            margin="normal"
+            disabled
+          />
           {(["mobile", "address", "gstin"] as const).map((field) => (
             <TextField
               key={field}
-              label={field === "gstin" ? "GSTIN" : field.charAt(0).toUpperCase() + field.slice(1)}
+              label={
+                field === "gstin"
+                  ? "GSTIN"
+                  : field.charAt(0).toUpperCase() + field.slice(1)
+              }
               value={customerDetails[field]}
               onChange={(e) => handleCustomerChange(field, e.target.value)}
               fullWidth
               margin="normal"
-              inputProps={field === "gstin" ? { style: { textTransform: "uppercase" } } : {}}
+              inputProps={
+                field === "gstin"
+                  ? { style: { textTransform: "uppercase" } }
+                  : {}
+              }
             />
           ))}
         </CardContent>

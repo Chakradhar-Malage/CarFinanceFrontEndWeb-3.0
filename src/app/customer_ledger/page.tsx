@@ -3,6 +3,7 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
+import apiClient from "@/lib/api/apiClient";
 
 const CustomerLedger = () => {
   const [ledgerData, setLedgerData] = useState<any[]>([]);
@@ -11,7 +12,9 @@ const CustomerLedger = () => {
 
   const [transactionType, setTransactionType] = useState("credit");
   const [modifyAmounts, setModifyAmounts] = useState<string[]>([]);
-  const [selectedCustomerIndex, setSelectedCustomerIndex] = useState<number | null>(null);
+  const [selectedCustomerIndex, setSelectedCustomerIndex] = useState<
+    number | null
+  >(null);
 
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -21,18 +24,14 @@ const CustomerLedger = () => {
     try {
       setLoading(true);
 
-      const response = await fetch("http://72.61.245.17:3000/getLedgerData");
-      const result = await response.json();
+      const response = await apiClient.get("/getLedgerData");
+      const result = response.data;
 
-      if (response.ok) {
-        setLedgerData(result);
-        setModifyAmounts(new Array(result.length).fill(""));
-      } else {
-        setError(result.message || "Failed to fetch ledger data");
-      }
-    } catch (err) {
+      setLedgerData(result);
+      setModifyAmounts(new Array(result.length).fill(""));
+    } catch (err: any) {
       console.error(err);
-      setError("Failed to load ledger");
+      setError(err.response?.data?.message || "Failed to load ledger");
     } finally {
       setLoading(false);
     }
@@ -45,7 +44,7 @@ const CustomerLedger = () => {
   // ================= FILTER =================
 
   const filteredLedgerData = ledgerData.filter((item) =>
-    item.customer_name.toLowerCase().includes(searchQuery.toLowerCase())
+    item.customer_name.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   // ================= SAVE =================
@@ -74,20 +73,9 @@ const CustomerLedger = () => {
     };
 
     try {
-      const res = await fetch("http://72.61.245.17:3000/saveCustomerLedger", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(requestBody),
-      });
+      const response = await apiClient.post("/saveCustomerLedger", requestBody);
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        alert(data.error || "Update failed");
-        return;
-      }
+      const data = response.data;
 
       alert(data.message);
 
@@ -102,14 +90,16 @@ const CustomerLedger = () => {
         temp[selectedCustomerIndex] = "";
         return temp;
       });
-
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Server error");
+
+      alert(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          "Server error",
+      );
     }
-  };
-
-
+  };  
   // ================= RENDER CARD =================
 
   const renderLedgerItem = (item: any, index: number) => {
@@ -153,7 +143,8 @@ const CustomerLedger = () => {
             <div className="transactionButtons">
               <button
                 className={`transButton credit ${
-                  selectedCustomerIndex === index && transactionType === "credit"
+                  selectedCustomerIndex === index &&
+                  transactionType === "credit"
                     ? "active"
                     : ""
                 }`}
@@ -228,7 +219,11 @@ const CustomerLedger = () => {
         <div className="headerContent">
           <div className="userInfo">
             <div className="userAvatar">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
                 <path
                   fillRule="evenodd"
                   d="M18.685 19.097A9.723 9.723 0 0021.75 12c0-5.385-4.365-9.75-9.75-9.75S2.25 6.615 2.25 12a9.723 9.723 0 003.065 7.097A9.716 9.716 0 0012 21.75a9.716 9.716 0 006.685-2.653zm-12.54-1.285A7.486 7.486 0 0112 15a7.486 7.486 0 015.855 2.812A8.224 8.224 0 0112 20.25a8.224 8.224 0 01-5.855-2.438zM15.75 9a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"
@@ -266,7 +261,9 @@ const CustomerLedger = () => {
 
         <div className="listContainer">
           {filteredLedgerData.length > 0 ? (
-            filteredLedgerData.map((item, index) => renderLedgerItem(item, index))
+            filteredLedgerData.map((item, index) =>
+              renderLedgerItem(item, index),
+            )
           ) : (
             <p>No matching customer found.</p>
           )}
@@ -291,7 +288,13 @@ const CustomerLedger = () => {
         .safeArea {
           min-height: 100vh;
           background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-          font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          font-family:
+            "Inter",
+            -apple-system,
+            BlinkMacSystemFont,
+            "Segoe UI",
+            Roboto,
+            sans-serif;
           padding: 1rem;
         }
         .appHeader {
@@ -359,7 +362,9 @@ const CustomerLedger = () => {
           border-radius: 1rem;
           padding: 1.5rem;
           box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-          transition: transform 0.2s, box-shadow 0.2s;
+          transition:
+            transform 0.2s,
+            box-shadow 0.2s;
         }
         .card:hover {
           transform: translateY(-2px);
@@ -455,7 +460,11 @@ const CustomerLedger = () => {
         .saveButton {
           width: 100%;
           padding: 1rem;
-          background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+          background: linear-gradient(
+            135deg,
+            var(--primary-color),
+            var(--secondary-color)
+          );
           color: white;
           border: none;
           border-radius: 0.75rem;

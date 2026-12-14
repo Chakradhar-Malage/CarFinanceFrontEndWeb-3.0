@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 
 import { useRouter } from "next/navigation";
 
-import axios from "axios";
+import apiClient from "../../lib/api/apiClient";
 
 import moment from "moment";
 
@@ -36,7 +36,7 @@ interface VehicleDetails {
 
 const ViewCarDetails = () => {
   const [vehicleDetails, setVehicleDetails] = useState<VehicleDetails | null>(
-    null
+    null,
   );
 
   const [loading, setLoading] = useState(true);
@@ -82,13 +82,11 @@ const ViewCarDetails = () => {
 
     const fetchVehicleDetails = async () => {
       try {
-        const response = await fetch(
-          `http://72.61.245.17:3000/searchById?id=${encodeURIComponent(
-            vehicleId
-          )}`
-        );
+        const response = await apiClient.get("/searchById", {
+          params: { id: vehicleId },
+        });
 
-        const data = await response.json();
+        const data = response.data;
 
         if (data.length === 0) {
           window.alert("No details found for this vehicle");
@@ -96,11 +94,8 @@ const ViewCarDetails = () => {
           setVehicleDetails(data[0]);
 
           setAgreedAmount(data[0].agreed_amount.toString());
-
           setIssuedTo(data[0].issued_to);
-
           setAddress(data[0].address || "");
-
           setReceivedAmount(data[0].received_amount.toString());
 
           const vehicle = data[0];
@@ -112,15 +107,16 @@ const ViewCarDetails = () => {
           }
 
           setDriverExpense(data[0].driver_expense.toString());
-
           setFuelExpense(data[0].fuel_expense.toString());
-
           setMaintenance(data[0].maintenance.toString());
         }
       } catch (error) {
         console.error("Error fetching data:", error);
 
-        window.alert("Error fetching data: " + (error as Error).message);
+        window.alert(
+          "Error fetching data: " +
+            (error instanceof Error ? error.message : "Unknown error"),
+        );
       } finally {
         setLoading(false);
       }
@@ -137,11 +133,14 @@ const ViewCarDetails = () => {
     }
 
     setIsLoadingSuggestions(true);
+
     try {
-      const response = await fetch(
-        `http://72.61.245.17:3000/issued-to-customer-suggestion?name=${encodeURIComponent(query)}`
-      );
-      const data = await response.json();
+      const response = await apiClient.get("/issued-to-customer-suggestion", {
+        params: { name: query },
+      });
+
+      const data = response.data;
+
       setCustomerSuggestions(data.customers || []);
       setShowSuggestions(true);
     } catch (error) {
@@ -192,15 +191,16 @@ const ViewCarDetails = () => {
       if (driver_expense !== undefined && driver_expense !== "")
         updatedCarDetails.driver_expense = parseInt(driver_expense);
 
-      if (issued_to !== undefined) updatedCarDetails.issued_to = issued_to.trim() || "N/A";
+      if (issued_to !== undefined)
+        updatedCarDetails.issued_to = issued_to.trim() || "N/A";
 
       if (address !== undefined) updatedCarDetails.address = address.trim();
 
       updatedCarDetails.date = date; // Always send date since it's required
 
-      const response = await axios.put(
-        `http://72.61.245.17:3000/updateCarDetails/${vehicleId}`,
-        updatedCarDetails
+      const response = await apiClient.put(
+        `/updateCarDetails/${vehicleId}`,
+        updatedCarDetails,
       );
 
       if (response.status === 200) {
@@ -212,7 +212,7 @@ const ViewCarDetails = () => {
     } catch (error) {
       console.error(
         "Error updating car details:",
-        (error as any).response?.data || (error as any).message
+        (error as any).response?.data || (error as any).message,
       );
       window.alert("An error occurred while updating car details.");
     }
@@ -241,10 +241,7 @@ const ViewCarDetails = () => {
         cleared_date: formattedDate,
       };
 
-      const response = await axios.post(
-        "http://72.61.245.17:3000/saveClearedDetails",
-        dataToSave
-      );
+      const response = await apiClient.post("/saveClearedDetails", dataToSave);
 
       if (response.status === 200) {
         window.alert("Details saved successfully.");
@@ -270,7 +267,7 @@ const ViewCarDetails = () => {
     } catch (error) {
       console.error(
         "Error saving cleared details:",
-        (error as any).response?.data || (error as any).message
+        (error as any).response?.data || (error as any).message,
       );
 
       window.alert("Vehicle is already cleared.");
@@ -294,18 +291,12 @@ const ViewCarDetails = () => {
 
     if (pendingAmount > 0) {
       try {
-        const response = await axios.post(
-          "http://72.61.245.17:3000/processPendingAmount",
-          {
-            vehicleId: vehicleId,
-
-            pending_amount: pendingAmount,
-
-            customer_name: issued_to,
-
-            address: address || "N/A",
-          }
-        );
+        const response = await apiClient.post("/processPendingAmount", {
+          vehicleId: vehicleId,
+          pending_amount: pendingAmount,
+          customer_name: issued_to,
+          address: address || "N/A",
+        });
 
         if (response.status === 200 || response.status === 201) {
           window.alert("Pending amount processed successfully.");
@@ -335,12 +326,12 @@ const ViewCarDetails = () => {
       } catch (error) {
         console.error(
           "Error processing pending amount:",
-          (error as any).response?.data || (error as any).message
+          (error as any).response?.data || (error as any).message,
         );
 
         window.alert(
           "An error occurred while processing pending amount: " +
-            ((error as any).response?.data.message || (error as any).message)
+            ((error as any).response?.data.message || (error as any).message),
         );
       }
     } else {
@@ -454,14 +445,14 @@ const ViewCarDetails = () => {
       </div> */}
       <div className="form-group" style={{ position: "relative" }}>
         <label className="label">Issued To:</label>
-        
+
         <input
           className="input"
           value={issued_to}
           onChange={(e) => {
             const value = e.target.value;
             setIssuedTo(value);
-            
+
             // Only search if user has typed something (and not just "N/A")
             if (value !== "N/A") {
               fetchCustomerSuggestions(value);
@@ -503,11 +494,17 @@ const ViewCarDetails = () => {
           </div>
         )}
 
-        {showSuggestions && customerSuggestions.length === 0 && !isLoadingSuggestions && issued_to && issued_to !== "N/A" && (
-          <div className="suggestions-dropdown">
-            <div className="suggestion-item empty">No matching customers found</div>
-          </div>
-        )}
+        {showSuggestions &&
+          customerSuggestions.length === 0 &&
+          !isLoadingSuggestions &&
+          issued_to &&
+          issued_to !== "N/A" && (
+            <div className="suggestions-dropdown">
+              <div className="suggestion-item empty">
+                No matching customers found
+              </div>
+            </div>
+          )}
       </div>
 
       <div className="form-group">
@@ -548,7 +545,7 @@ const ViewCarDetails = () => {
       <div className="date-group">
         <label className="label">Date:</label>
         <input
-          type="date"  // ← Change from text to date
+          type="date" // ← Change from text to date
           className="date-input"
           value={moment(date, "DD/MM/YYYY").format("YYYY-MM-DD") || ""}
           onChange={(e) => {
@@ -938,7 +935,7 @@ const ViewCarDetails = () => {
           .clear-button {
             width: 100%;
           }
-          
+
           .suggestions-dropdown {
             position: absolute;
             top: 100%;
@@ -950,7 +947,7 @@ const ViewCarDetails = () => {
             max-height: 200px;
             overflow-y: auto;
             z-index: 1000;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
             margin-top: 5px;
           }
 

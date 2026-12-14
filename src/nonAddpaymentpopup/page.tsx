@@ -1,8 +1,8 @@
 'use client';
 
+import apiClient from '@/lib/api/apiClient';
 import React, { useState, useEffect } from 'react';
 import DropDown from 'react-dropdown-select';
-import axios from 'axios';
 
 const NonAddPaymentPopup = () => {
     const [customerList, setCustomerList] = useState<{ label: string, value: string }[]>([]);
@@ -17,7 +17,7 @@ const NonAddPaymentPopup = () => {
 
     const fetchCustomerNames = async () => {
         try {
-            const response = await axios.get('http://72.61.245.17:3000/nongstcustomer');
+            const response = await apiClient.get('/nongstcustomer');
             const customers = (response.data as { name: string }[]).map(customer => ({
                 label: customer.name,
                 value: customer.name
@@ -36,7 +36,7 @@ const NonAddPaymentPopup = () => {
         }
 
         try {
-            const response = await axios.post('http://72.61.245.17:3000/nonaddPayment', { 
+            const response = await apiClient.post('/nonaddPayment', { 
                 customer_id: selectedCustomer,
                 amount: parseFloat(paymentAmount),
                 method: paymentMethod,

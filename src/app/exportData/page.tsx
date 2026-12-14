@@ -13,6 +13,7 @@ import moment from "moment";
 import { globalState } from "../../globalState"; // Adjust the path as needed
 
 import Image from "next/image";
+import apiClient from "@/lib/api/apiClient";
 
 const ExportData = () => {
   const [data, setData] = useState<any[]>([]); // List of cars for the selected month
@@ -46,13 +47,6 @@ const ExportData = () => {
     Modal.setAppElement(document.body);
   }, []);
 
-  // Generate years from 2025 to next year
-  // const currentYear = moment().year();
-  // const years = [];
-  // for (let y = 2025; y <= currentYear + 1; y++) {
-  //   years.push(y);
-  // }
-
   const years = useMemo(() => {
     const currentYear = moment().year();
     const result: number[] = [];
@@ -61,43 +55,6 @@ const ExportData = () => {
     }
     return result;
   }, []);
-
-
-  // Fetch the list of cars for the selected month
-
-  // const exportLastMonthData = async () => {
-  //   if (!month) {
-  //     alert("Please select a month");
-
-  //     return;
-  //   }
-
-  //   setLoading(true);
-
-  //   try {
-  //     const response = await fetch(
-  //       `http://72.61.245.17:3000/export-month?month=${month}`
-  //     );
-
-  //     const result = await response.json();
-
-  //     if (response.ok) {
-  //       setData(result.results); // All car entries for the month
-
-  //       setTotalAgreedAmount(result.totalAgreedAmount);
-
-  //       setTotalExpenses(result.totalExpenses);
-
-  //       setProfit(result.profit);
-  //     } else {
-  //       alert(result.message || "An error occurred");
-  //     }
-  //   } catch (error: any) {
-  //     console.error("Error fetching export data:", error.message);
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
 
   // Handle the selection of a car
 
@@ -110,34 +67,34 @@ const ExportData = () => {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        `http://72.61.245.17:3000/export-month?month=${month}&year=${year}`
-      );
-      // Old api call; revert back to this api call if anything goes wrong
-      // const response = await fetch(
-      //   `http://72.61.245.17:3000/export-month?month=${month}`
-      // );
+      const response = await apiClient.get("/export-month", {
+        params: { month, year },
+      });
 
-      const result = await response.json();
+      const result = response.data;
 
-      if (response.ok) {
-        setData(result.results);
-        setTotalAgreedAmount(result.totalAgreedAmount);
-        setTotalExpenses(result.totalExpenses);
-        setProfit(result.profit);
-      } else {
-        alert(result.error || result.message || "An error occurred");
-      }
+      setData(result.results);
+      setTotalAgreedAmount(result.totalAgreedAmount);
+      setTotalExpenses(result.totalExpenses);
+      setProfit(result.profit);
     } catch (error: any) {
-      console.error("Error fetching export data:", error.message);
-      alert("Failed to fetch data");
+      console.error(
+        "Error fetching export data:",
+        error.response?.data || error.message,
+      );
+
+      alert(
+        error.response?.data?.error ||
+          error.response?.data?.message ||
+          "Failed to fetch data",
+      );
     } finally {
       setLoading(false);
     }
   };
   const handleCarSelection = (vehicle_number: string) => {
     const selectedCar = data.filter(
-      (item) => item.vehicle_number === vehicle_number
+      (item) => item.vehicle_number === vehicle_number,
     );
 
     setSelectedCarRecords(selectedCar);
@@ -172,7 +129,7 @@ const ExportData = () => {
   // Filter the list of cars to show unique vehicle numbers
 
   const uniqueCarList = Array.from(
-    new Set(data.map((item) => item.vehicle_number))
+    new Set(data.map((item) => item.vehicle_number)),
   ).map((vehicle_number) => {
     return data.find((item) => item.vehicle_number === vehicle_number);
   });

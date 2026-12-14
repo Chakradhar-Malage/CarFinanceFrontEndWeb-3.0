@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import axios from "axios";
+import apiClient from "../../lib/api/apiClient";
 import Image from "next/image";
 
 const DeleteVehicle = () => {
@@ -14,7 +14,7 @@ const DeleteVehicle = () => {
     }
 
     try {
-      const response = await axios.delete(`http://72.61.245.17:3000/deleteVehicle/${id}`);
+      const response = await apiClient.delete(`/deleteVehicle/${id}`);
       alert("Success: " + response.data);
     } catch (error) {
       console.error("Error deleting vehicle:", error);

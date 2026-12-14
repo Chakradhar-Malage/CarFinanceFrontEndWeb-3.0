@@ -1,14 +1,12 @@
-
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import { useRouter } from 'next/navigation';
-import { FaTrash } from 'react-icons/fa';
-import Image from 'next/image';
-import { getApiBaseUrl } from '@/lib/apiBase';
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FaTrash } from "react-icons/fa";
+import Image from "next/image";
+import apiClient from "@/lib/api/apiClient";
 
 const ViewInvoices = () => {
   interface Invoice {
@@ -22,12 +20,12 @@ const ViewInvoices = () => {
     const editable =
       raw === true ||
       raw === 1 ||
-      raw === '1' ||
+      raw === "1" ||
       Number(raw) === 1 ||
-      (typeof raw === 'bigint' && Number(raw) === 1);
+      (typeof raw === "bigint" && Number(raw) === 1);
     return {
-      customer_name: String(row.customer_name ?? ''),
-      created_at: String(row.created_at ?? ''),
+      customer_name: String(row.customer_name ?? ""),
+      created_at: String(row.created_at ?? ""),
       editable,
     };
   };
@@ -35,19 +33,19 @@ const ViewInvoices = () => {
   const canEditInvoice = (item: Invoice) => Boolean(item.editable);
 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [searchName, setSearchName] = useState('');
+  const [searchName, setSearchName] = useState("");
   const [filteredInvoices, setFilteredInvoices] = useState<Invoice[]>([]);
   const router = useRouter();
 
   // Component to format a date string for display (MM/DD/YYYY at HH:mm:ss)
   const FormattedDate = ({ dateString }: { dateString: string }) => {
     const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
     const year = date.getFullYear();
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    const seconds = String(date.getSeconds()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    const seconds = String(date.getSeconds()).padStart(2, "0");
     return (
       <span>
         {month}/{day}/{year} at {hours}:{minutes}:{seconds}
@@ -58,12 +56,12 @@ const ViewInvoices = () => {
   // Helper function to format a date string for URL usage (YYYY-MM-DD HH:mm:ss)
   const formatDateForUrl = (dateString: string) => {
     const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
     const year = date.getFullYear();
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    const seconds = String(date.getSeconds()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    const seconds = String(date.getSeconds()).padStart(2, "0");
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   };
 
@@ -73,71 +71,86 @@ const ViewInvoices = () => {
 
   const fetchInvoices = async () => {
     try {
-      const response = await axios.get(`${getApiBaseUrl()}/allinvoices`);
-      const rows = (response.data as Record<string, unknown>[]).map(normalizeInvoiceRow);
+      const response = await apiClient.get("/allinvoices");
+      const rows = (response.data as Record<string, unknown>[]).map(
+        normalizeInvoiceRow,
+      );
       setInvoices(rows);
       setFilteredInvoices(rows);
     } catch (error) {
-      console.error('Error fetching invoices:', error);
+      console.error("Error fetching invoices:", error);
     }
   };
 
   const searchByCustomer = async () => {
     const q = searchName.trim();
     if (!q) {
-      window.alert('Please enter a customer name.');
+      window.alert("Please enter a customer name.");
       return;
     }
     try {
-      const response = await axios.get(
-        `${getApiBaseUrl()}/invoices/customer/${encodeURIComponent(q)}`
+      const response = await apiClient.get(
+        `/invoices/customer/${encodeURIComponent(q)}`,
       );
-      const rows = (response.data as Record<string, unknown>[]).map(normalizeInvoiceRow);
+      const rows = (response.data as Record<string, unknown>[]).map(
+        normalizeInvoiceRow,
+      );
       setFilteredInvoices(rows);
       if (rows.length === 0) {
-        window.alert('No invoices found for this customer.');
+        window.alert("No invoices found for this customer.");
       }
     } catch (error) {
-      console.error('Error searching invoices:', error);
-      window.alert('Search failed. Check that the API server is running.');
+      console.error("Error searching invoices:", error);
+      window.alert("Search failed. Check that the API server is running.");
     }
   };
 
   const openInBrowser = (customerName: string, createdAt: string) => {
     const formattedDate = formatDateForUrl(createdAt);
     const encodedCreatedAt = encodeURIComponent(formattedDate);
-    const url = `${getApiBaseUrl()}/invoices/${encodeURIComponent(customerName)}/${encodedCreatedAt}/download`;
-    window.open(url, '_blank');
+    const url = apiClient.getUri({
+      url: `/invoices/${encodeURIComponent(customerName)}/${encodedCreatedAt}/download`,
+    });
+    window.open(url, "_blank");
+    // window.open(url, "_blank");
   };
 
   const deleteInvoice = async (customerName: string, createdAt: string) => {
     const formattedDate = formatDateForUrl(createdAt);
     const encodedCreatedAt = encodeURIComponent(formattedDate);
-    const url = `${getApiBaseUrl()}/deleteinvoices/${encodeURIComponent(customerName)}/${encodedCreatedAt}`;
+
     try {
-      await axios.delete(url);
+      await apiClient.delete(
+        `/deleteinvoices/${encodeURIComponent(customerName)}/${encodedCreatedAt}`,
+      );
       // Update both states to remove the deleted invoice
-      setInvoices(prev =>
+      setInvoices((prev) =>
         prev.filter(
-          invoice =>
-            !(invoice.customer_name === customerName && invoice.created_at === createdAt)
-        )
+          (invoice) =>
+            !(
+              invoice.customer_name === customerName &&
+              invoice.created_at === createdAt
+            ),
+        ),
       );
-      setFilteredInvoices(prev =>
+      setFilteredInvoices((prev) =>
         prev.filter(
-          invoice =>
-            !(invoice.customer_name === customerName && invoice.created_at === createdAt)
-        )
+          (invoice) =>
+            !(
+              invoice.customer_name === customerName &&
+              invoice.created_at === createdAt
+            ),
+        ),
       );
-      window.alert('Invoice deleted successfully');
+      window.alert("Invoice deleted successfully");
     } catch (error) {
-      console.error('Error deleting invoice:', error);
-      window.alert('Failed to delete invoice');
+      console.error("Error deleting invoice:", error);
+      window.alert("Failed to delete invoice");
     }
   };
 
   const confirmDeleteInvoice = (customerName: string, createdAt: string) => {
-    if (window.confirm('Are you sure you want to delete this invoice?')) {
+    if (window.confirm("Are you sure you want to delete this invoice?")) {
       deleteInvoice(customerName, createdAt);
     }
   };
@@ -147,7 +160,12 @@ const ViewInvoices = () => {
       {/* Header with User Info */}
       <div className="header-container">
         <div className="user-img">
-          <Image src="/webbuild/images/usericon.png" alt="User Icon" width={50} height={50} />
+          <Image
+            src="/webbuild/images/usericon.png"
+            alt="User Icon"
+            width={50}
+            height={50}
+          />
         </div>
         <div className="user-info">
           <p className="helloname">Hello,</p>
@@ -157,10 +175,16 @@ const ViewInvoices = () => {
 
       {/* Navigation Buttons */}
       <div className="buttons-container">
-        <button className="view-invoices-button" onClick={() => router.push('/GenerateInvoice')}>
+        <button
+          className="view-invoices-button"
+          onClick={() => router.push("/GenerateInvoice")}
+        >
           New Invoice
         </button>
-        <button className="view-invoices-button" onClick={() => router.push('/GstBilling_ledger')}>
+        <button
+          className="view-invoices-button"
+          onClick={() => router.push("/GstBilling_ledger")}
+        >
           Billing Ledger
         </button>
       </div>
@@ -183,7 +207,9 @@ const ViewInvoices = () => {
           <div key={index} className="invoice-item">
             <div
               className="delete-icon"
-              onClick={() => confirmDeleteInvoice(item.customer_name, item.created_at)}
+              onClick={() =>
+                confirmDeleteInvoice(item.customer_name, item.created_at)
+              }
             >
               <FaTrash size={24} color="red" />
             </div>
@@ -194,16 +220,20 @@ const ViewInvoices = () => {
             <div className="invoice-actions">
               <button
                 type="button"
-                className={canEditInvoice(item) ? 'edit-button' : 'edit-button edit-button-disabled'}
+                className={
+                  canEditInvoice(item)
+                    ? "edit-button"
+                    : "edit-button edit-button-disabled"
+                }
                 disabled={!canEditInvoice(item)}
                 title={
                   canEditInvoice(item)
-                    ? 'Edit line items and totals'
-                    : 'Older PDF-only invoices have no saved product data to edit.'
+                    ? "Edit line items and totals"
+                    : "Older PDF-only invoices have no saved product data to edit."
                 }
                 onClick={() =>
                   router.push(
-                    `/EditGstInvoice?customer=${encodeURIComponent(item.customer_name)}&created=${encodeURIComponent(formatDateForUrl(item.created_at))}`
+                    `/EditGstInvoice?customer=${encodeURIComponent(item.customer_name)}&created=${encodeURIComponent(formatDateForUrl(item.created_at))}`,
                   )
                 }
               >
@@ -212,7 +242,9 @@ const ViewInvoices = () => {
               <button
                 type="button"
                 className="download-button"
-                onClick={() => openInBrowser(item.customer_name, item.created_at)}
+                onClick={() =>
+                  openInBrowser(item.customer_name, item.created_at)
+                }
               >
                 Download
               </button>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -12,8 +11,8 @@ import {
   Typography,
   CircularProgress,
 } from "@mui/material";
-import { getApiBaseUrl } from "@/lib/apiBase";
 import { decimalInputSlotProps } from "@/lib/numericFieldProps";
+import apiClient from "@/lib/api/apiClient";
 
 interface Product {
   name: string;
@@ -44,20 +43,23 @@ export default function EditNonGSTInvoice() {
     const customer = sp.get("customer") || "";
     const createdRaw = sp.get("created") || "";
     if (!customer || !createdRaw) {
-      setError("Missing customer or created date. Open this page from View Non-GST Invoices → Edit.");
+      setError(
+        "Missing customer or created date. Open this page from View Non-GST Invoices → Edit.",
+      );
       setLoading(false);
       return;
     }
     setCustomerParam(customer);
     setCreatedParam(createdRaw);
-    const base = getApiBaseUrl();
-    const url = `${base}/nongstinvoices/${encodeURIComponent(customer)}/${encodeURIComponent(createdRaw)}/payload`;
+    
     try {
-      const { data } = await axios.get(url);
+      const { data } = await apiClient.get(
+        `/nongstinvoices/${encodeURIComponent(customer)}/${encodeURIComponent(createdRaw)}/payload`,
+      );
       if (!data.editable || !data.payload) {
         setError(
           data.message ||
-            "This invoice cannot be edited (no saved product data)."
+            "This invoice cannot be edited (no saved product data).",
         );
         setLoading(false);
         return;
@@ -71,12 +73,14 @@ export default function EditNonGSTInvoice() {
       const lines = Array.isArray(p.products) ? p.products : [];
       setProducts(
         lines.length
-          ? lines.map((x: { name?: string; quantity?: number; rate?: number }) => ({
-              name: x.name || "",
-              quantity: String(x.quantity ?? ""),
-              rate: String(x.rate ?? ""),
-            }))
-          : [{ name: "", quantity: "", rate: "" }]
+          ? lines.map(
+              (x: { name?: string; quantity?: number; rate?: number }) => ({
+                name: x.name || "",
+                quantity: String(x.quantity ?? ""),
+                rate: String(x.rate ?? ""),
+              }),
+            )
+          : [{ name: "", quantity: "", rate: "" }],
       );
       setError(null);
     } catch (e) {
@@ -107,26 +111,25 @@ export default function EditNonGSTInvoice() {
     if (!customerParam || !createdParam) return;
     setSaving(true);
     setError(null);
-    const base = getApiBaseUrl();
-    const url = `${base}/nongstinvoices/${encodeURIComponent(customerParam)}/${encodeURIComponent(createdParam)}`;
     try {
-      await axios.put(url, {
-        customerMobile: customerDetails.mobile,
-        customerAddress: customerDetails.address,
-        products: products.map((product) => ({
-          name: product.name,
-          quantity: parseFloat(product.quantity),
-          rate: parseFloat(product.rate),
-        })),
-      });
+      await apiClient.put(
+        `/nongstinvoices/${encodeURIComponent(customerParam)}/${encodeURIComponent(createdParam)}`,
+        {
+          customerMobile: customerDetails.mobile,
+          customerAddress: customerDetails.address,
+          products: products.map((product) => ({
+            name: product.name,
+            quantity: parseFloat(product.quantity),
+            rate: parseFloat(product.rate),
+          })),
+        },
+      );
+
       window.alert("Invoice updated successfully.");
       router.push("/ViewNonGSTinvoices");
     } catch (e: unknown) {
       console.error(e);
-      let msg = "Failed to update invoice.";
-      if (axios.isAxiosError(e) && e.response?.data?.error) {
-        msg = String(e.response.data.error);
-      }
+      const msg = "Failed to update invoice.";
       setError(msg);
     } finally {
       setSaving(false);
@@ -157,7 +160,13 @@ export default function EditNonGSTInvoice() {
           <Typography variant="h6" gutterBottom>
             Customer (name is fixed for this invoice)
           </Typography>
-          <TextField label="Customer name" value={customerDetails.name} fullWidth margin="normal" disabled />
+          <TextField
+            label="Customer name"
+            value={customerDetails.name}
+            fullWidth
+            margin="normal"
+            disabled
+          />
           {(["mobile", "address"] as const).map((field) => (
             <TextField
               key={field}
@@ -219,7 +228,11 @@ export default function EditNonGSTInvoice() {
                 />
               </CardContent>
               <CardActions>
-                <Button variant="outlined" color="error" onClick={() => deleteProduct(index)}>
+                <Button
+                  variant="outlined"
+                  color="error"
+                  onClick={() => deleteProduct(index)}
+                >
                   Remove line
                 </Button>
               </CardActions>
@@ -232,7 +245,10 @@ export default function EditNonGSTInvoice() {
       </Card>
 
       <div className="flex gap-2 flex-wrap">
-        <Button variant="outlined" onClick={() => router.push("/ViewNonGSTinvoices")}>
+        <Button
+          variant="outlined"
+          onClick={() => router.push("/ViewNonGSTinvoices")}
+        >
           Cancel
         </Button>
         <Button

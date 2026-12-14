@@ -4,7 +4,6 @@
 
 import { useEffect, useState } from "react";
 import apiClient from "@/lib/api/apiClient";
-import { getApiBaseUrl } from "@/lib/apiBase";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import moment from "moment-timezone";
@@ -75,7 +74,9 @@ export default function ViewQuotations() {
 
     const encodedCustomerName = encodeURIComponent(customerName.trim());
 
-    const url = `${getApiBaseUrl()}/quotations/${encodedCustomerName}/${formattedDate}/download`;
+    const url = apiClient.getUri({
+  url: `/quotations/${encodedCustomerName}/${formattedDate}/download`,
+});
 
     window.open(url, "_blank");
   };
