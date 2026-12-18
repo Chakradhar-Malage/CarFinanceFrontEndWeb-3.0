@@ -1,4 +1,3 @@
-
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
 "use client";
@@ -52,16 +51,18 @@ const ViewInvoices = () => {
 
   const FormattedDate = ({ dateString }: { dateString: string }) => {
     const date = new Date(dateString);
+
     const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const month = date.toLocaleString("en-GB", { month: "short" });
     const year = date.getFullYear();
+
     const hours = String(date.getHours()).padStart(2, "0");
     const minutes = String(date.getMinutes()).padStart(2, "0");
     const seconds = String(date.getSeconds()).padStart(2, "0");
 
     return (
       <span>
-        {month}/{day}/{year} at {hours}:{minutes}:{seconds}
+        {Number(day)} {month} {year} at {hours}:{minutes}:{seconds}
       </span>
     );
   };
@@ -86,7 +87,7 @@ const ViewInvoices = () => {
     try {
       const response = await apiClient.get("/allinvoices");
       const rows = (response.data as Record<string, unknown>[]).map(
-        normalizeInvoiceRow
+        normalizeInvoiceRow,
       );
       setInvoices(rows);
       setFilteredInvoices(rows);
@@ -105,11 +106,11 @@ const ViewInvoices = () => {
 
     try {
       const response = await apiClient.get(
-        `/invoices/customer/${encodeURIComponent(q)}`
+        `/invoices/customer/${encodeURIComponent(q)}`,
       );
 
       const rows = (response.data as Record<string, unknown>[]).map(
-        normalizeInvoiceRow
+        normalizeInvoiceRow,
       );
 
       setFilteredInvoices(rows);
@@ -140,7 +141,7 @@ const ViewInvoices = () => {
 
     try {
       await apiClient.delete(
-        `/deleteinvoices/${encodeURIComponent(customerName)}/${encodedCreatedAt}`
+        `/deleteinvoices/${encodeURIComponent(customerName)}/${encodedCreatedAt}`,
       );
 
       setInvoices((prev) =>
@@ -149,8 +150,8 @@ const ViewInvoices = () => {
             !(
               invoice.customer_name === customerName &&
               invoice.created_at === createdAt
-            )
-        )
+            ),
+        ),
       );
 
       setFilteredInvoices((prev) =>
@@ -159,8 +160,8 @@ const ViewInvoices = () => {
             !(
               invoice.customer_name === customerName &&
               invoice.created_at === createdAt
-            )
-        )
+            ),
+        ),
       );
 
       window.alert("Invoice deleted successfully");
@@ -179,10 +180,8 @@ const ViewInvoices = () => {
   return (
     <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8">
       <div className="mx-auto max-w-6xl">
-
         {/* Header */}
         <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-
           <div className="flex items-center gap-4">
             <Image
               src="/webbuild/images/usericon.png"
@@ -221,9 +220,7 @@ const ViewInvoices = () => {
 
         {/* Page Heading */}
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-gray-800">
-            All GST Invoices
-          </h2>
+          <h2 className="text-xl font-bold text-gray-800">All GST Invoices</h2>
           <p className="mt-1 text-sm text-gray-500">
             View and manage your customer invoices.
           </p>
@@ -232,7 +229,6 @@ const ViewInvoices = () => {
         {/* Search */}
         <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row">
-
             <div className="relative flex-1">
               <Search
                 size={20}
@@ -300,13 +296,11 @@ const ViewInvoices = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
             {filteredInvoices.map((item, index) => (
               <div
                 key={index}
                 className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-purple-300 hover:shadow-lg sm:p-6"
               >
-
                 {/* Card Header */}
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
@@ -329,10 +323,7 @@ const ViewInvoices = () => {
                     type="button"
                     title="Delete Invoice"
                     onClick={() =>
-                      confirmDeleteInvoice(
-                        item.customer_name,
-                        item.created_at
-                      )
+                      confirmDeleteInvoice(item.customer_name, item.created_at)
                     }
                     className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500 transition-all hover:bg-red-100 hover:text-red-700"
                   >
@@ -371,7 +362,6 @@ const ViewInvoices = () => {
 
                 {/* Actions */}
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-
                   <button
                     type="button"
                     className={
@@ -388,10 +378,10 @@ const ViewInvoices = () => {
                     onClick={() =>
                       router.push(
                         `/EditGstInvoice?customer=${encodeURIComponent(
-                          item.customer_name
+                          item.customer_name,
                         )}&created=${encodeURIComponent(
-                          formatDateForUrl(item.created_at)
-                        )}`
+                          formatDateForUrl(item.created_at),
+                        )}`,
                       )
                     }
                   >
@@ -409,7 +399,6 @@ const ViewInvoices = () => {
                     <Download size={18} />
                     Download
                   </button>
-
                 </div>
               </div>
             ))}
