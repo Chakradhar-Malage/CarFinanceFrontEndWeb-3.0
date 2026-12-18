@@ -1,21 +1,20 @@
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/prefer-as-const */
 
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation"; // Import Next.js router
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import apiClient from "@/lib/api/apiClient";
 
 const PersonalBankAccountTracking = () => {
   const router = useRouter();
-  const UserName = "OmSai"; // Update this if using context or state for the UserName
+  const UserName = "OmSai";
 
-  // State to hold the list of bank accounts from the API
   const [accounts, setAccounts] = useState<any[]>([]);
 
-  // State for modals: Add New Bank and Remove Bank
   const [showAddBankModal, setShowAddBankModal] = useState(false);
   const [newBankName, setNewBankName] = useState("");
   const [openingBalance, setOpeningBalance] = useState("");
@@ -23,7 +22,6 @@ const PersonalBankAccountTracking = () => {
   const [showRemoveBankModal, setShowRemoveBankModal] = useState(false);
   const [removeBankName, setRemoveBankName] = useState("");
 
-  // Fetch the list of accounts from the API
   const fetchAccounts = async () => {
     try {
       const response = await apiClient.get("/api/accounts");
@@ -33,22 +31,20 @@ const PersonalBankAccountTracking = () => {
     }
   };
 
-  // Fetch accounts on component mount
   useEffect(() => {
     fetchAccounts();
   }, []);
 
-  // Handler for "Add New Bank" button – opens the Add Bank modal
   const handleAddNewBank = () => {
     setShowAddBankModal(true);
   };
 
-  // Handler for submitting a new bank account
   const handleSubmitAddBank = async () => {
     if (!newBankName || !openingBalance || isNaN(Number(openingBalance))) {
       alert("Please enter a valid bank name and opening balance");
       return;
     }
+
     const payload = {
       name: newBankName,
       opening_balance: parseFloat(openingBalance),
@@ -61,7 +57,7 @@ const PersonalBankAccountTracking = () => {
       setShowAddBankModal(false);
       setNewBankName("");
       setOpeningBalance("");
-      fetchAccounts(); // Refresh accounts list
+      fetchAccounts();
     } catch (error: any) {
       console.error("API Error:", error.response?.data || error);
 
@@ -72,17 +68,16 @@ const PersonalBankAccountTracking = () => {
     }
   };
 
-  // Handler for "Remove Bank" button – opens the Remove Bank modal
   const handleRemoveBank = () => {
     setShowRemoveBankModal(true);
   };
 
-  // Handler for submitting bank removal
   const handleSubmitRemoveBank = async () => {
     if (!removeBankName) {
       alert("Please enter a valid bank name");
       return;
     }
+
     try {
       await apiClient.delete("/api/accounts", {
         data: { bankName: removeBankName },
@@ -91,7 +86,7 @@ const PersonalBankAccountTracking = () => {
       alert("Bank account removed successfully");
       setShowRemoveBankModal(false);
       setRemoveBankName("");
-      fetchAccounts(); // Refresh accounts list
+      fetchAccounts();
     } catch (error: any) {
       console.error("API Error:", error.response?.data || error);
 
@@ -102,144 +97,329 @@ const PersonalBankAccountTracking = () => {
     }
   };
 
-  // Handler for tapping on an account item
   const handleBankPress = (bankName: string) => {
     router.push(`/bankAccountDetails?bankName=${bankName}`);
   };
 
   return (
-    <div className=" m-2 p-2">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center p-4 ">
-          <Image
-            className="border border-3 rounded-lg"
-            src="/webbuild/images/usericon.png"
-            alt="User Icon"
-            width={50}
-            height={50}
-          />
-          <div style={styles.userInfo}>
-            <p style={styles.helloname}>Hello,</p>
-            <p className="font-semibold">{UserName}</p>
+    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-7xl">
+
+        {/* Header */}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-blue-50">
+              <Image
+                src="/webbuild/images/usericon.png"
+                alt="User Icon"
+                width={42}
+                height={42}
+                className="object-contain"
+              />
+            </div>
+
+            <div>
+              <p className="text-sm font-medium text-slate-500">
+                Welcome back,
+              </p>
+              <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                {UserName}
+              </h1>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Personal Bank Account Management
+              </p>
+            </div>
           </div>
+
+          <button
+            onClick={() => console.log("Logout")}
+            className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+          >
+            <Image
+              src="/webbuild/images/Logout.png"
+              alt="Logout"
+              width={19}
+              height={19}
+            />
+            Logout
+          </button>
         </div>
 
-        <button onClick={() => console.log("Logout")}>
-          <Image
-            style={styles.logoutimg}
-            src="/webbuild/images/Logout.png"
-            alt="Logout"
-            width={25}
-            height={25}
-          />
-        </button>
-      </div>
+        {/* Page heading and actions */}
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="mb-1 text-sm font-semibold uppercase tracking-wider text-blue-600">
+              Banking Overview
+            </p>
+            <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+              Your Bank Accounts
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Manage your accounts and monitor their current balances.
+            </p>
+          </div>
 
-      <hr className="border border-black m-2" />
-
-      <div className="mt-5 flex justify-between px-5">
-        <button style={styles.topButton} onClick={handleAddNewBank}>
-          <p style={styles.topButtonText}>Add New Bank</p>
-        </button>
-        <button style={styles.topButton} onClick={handleRemoveBank}>
-          <p style={styles.topButtonText}>Remove Bank</p>
-        </button>
-      </div>
-
-      <div className=" my-5 flex flex-col items-start ">
-        {accounts.length > 0 ? (
-          accounts.map((account) => (
+          <div className="flex flex-wrap gap-3">
             <button
-              key={account.id}
-              className="flex text-left w-full  border text-lg p-1 py-2 my-2 rounded-md bg-slate-100 hover:bg-slate-200"
-              onClick={() => handleBankPress(account.name)}
+              onClick={handleAddNewBank}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md sm:flex-none"
             >
-              <p className="w-full ">{account.name}</p>
+              <span className="text-lg leading-none">+</span>
+              Add New Bank
             </button>
-          ))
-        ) : (
-          <p style={styles.noAccountsText}>No accounts available</p>
-        )}
-      </div>
 
-      <div className="flex flex-col  items-center justify-center border-2 rounded-lg shadow-lg p-2">
-        <p className="font-bold text-lg my-1">Current Account Balances</p>
-        {accounts.length > 0 ? (
-          accounts.map((account) => (
-            <div
-              key={account.id}
-              className="flex justify-between w-full p-2 border bg-slate-50 my-2"
+            <button
+              onClick={handleRemoveBank}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 sm:flex-none"
             >
-              <p style={styles.bankName}>{account.name}</p>
-              <p style={styles.bankBalance}>Rs. {account.current_balance}</p>
+              <span className="text-lg leading-none">−</span>
+              Remove Bank
+            </button>
+          </div>
+        </div>
+
+        {/* Main content */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+
+          {/* Bank accounts */}
+          <section className="lg:col-span-3">
+            <div className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <div className="mb-5 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">
+                    Available Accounts
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Select an account to view its details.
+                  </p>
+                </div>
+
+                <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-blue-700">
+                  {accounts.length} Accounts
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {accounts.length > 0 ? (
+                  accounts.map((account) => (
+                    <button
+                      key={account.id}
+                      onClick={() => handleBankPress(account.name)}
+                      className="group flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-left transition duration-200 hover:border-blue-300 hover:bg-blue-50 hover:shadow-sm"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-xl shadow-sm ring-1 ring-slate-200 transition group-hover:bg-blue-100 group-hover:ring-blue-200">
+                          <span>🏦</span>
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-slate-800 transition group-hover:text-blue-700">
+                            {account.name}
+                          </p>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            Bank account
+                          </p>
+                        </div>
+                      </div>
+
+                      <span className="ml-3 text-xl text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600">
+                        →
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-14 text-center">
+                    <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-2xl">
+                      🏦
+                    </div>
+                    <p className="font-semibold text-slate-700">
+                      No accounts available
+                    </p>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Add a bank account to get started.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
-          ))
-        ) : (
-          <p style={styles.noAccountsText}>No account balances available</p>
+          </section>
+
+          {/* Current balances */}
+          <section className="lg:col-span-2">
+            <div className="h-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="bg-gradient-to-br from-blue-700 to-blue-900 p-5 text-white sm:p-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-xl">
+                    ₹
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold">
+                      Current Balances
+                    </h3>
+                    <p className="text-sm text-blue-100">
+                      Account-wise balance overview
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 p-5 sm:p-6">
+                {accounts.length > 0 ? (
+                  accounts.map((account) => (
+                    <div
+                      key={account.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-700">
+                          {account.name}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-400">
+                          Available balance
+                        </p>
+                      </div>
+
+                      <p className="shrink-0 text-right text-sm font-bold tabular-nums text-slate-900 sm:text-base">
+                        ₹ {account.current_balance}
+                      </p>
+                    </div>
+                  ))
+                ) : (
+                  <div className="py-12 text-center">
+                    <p className="font-semibold text-slate-600">
+                      No account balances available
+                    </p>
+                    <p className="mt-1 text-sm text-slate-400">
+                      Your balances will appear here.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* Add Bank Modal */}
+        {showAddBankModal && (
+          <div
+            style={styles.modalOverlay}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          >
+            <div
+              style={styles.modalContainer}
+              className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8"
+            >
+              <div className="mb-6">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-2xl">
+                  🏦
+                </div>
+                <h3 className="text-xl font-bold text-slate-900">
+                  Add New Bank
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Enter the bank account details below.
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    Bank Name
+                  </label>
+                  <input
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    placeholder="Enter bank name"
+                    value={newBankName}
+                    onChange={(e) => setNewBankName(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    Opening Balance
+                  </label>
+                  <input
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    placeholder="Enter opening balance"
+                    type="number"
+                    value={openingBalance}
+                    onChange={(e) => setOpeningBalance(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button
+                  onClick={() => setShowAddBankModal(false)}
+                  className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  onClick={handleSubmitAddBank}
+                  className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                >
+                  Submit
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Remove Bank Modal */}
+        {showRemoveBankModal && (
+          <div
+            style={styles.modalOverlay}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          >
+            <div
+              style={styles.modalContainer}
+              className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8"
+            >
+              <div className="mb-6">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-2xl">
+                  🗑️
+                </div>
+                <h3 className="text-xl font-bold text-slate-900">
+                  Remove Bank
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Enter the bank name you want to remove.
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  Bank Name
+                </label>
+                <input
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-red-400 focus:ring-4 focus:ring-red-100"
+                  placeholder="Enter bank name to remove"
+                  value={removeBankName}
+                  onChange={(e) => setRemoveBankName(e.target.value)}
+                />
+              </div>
+
+              <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button
+                  onClick={() => setShowRemoveBankModal(false)}
+                  className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  onClick={handleSubmitRemoveBank}
+                  className="rounded-xl bg-red-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-red-700"
+                >
+                  Remove Bank
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
-
-      {/* Add Bank Modal */}
-      {showAddBankModal && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modalContainer}>
-            <p style={styles.modalTitle}>Add New Bank</p>
-            <input
-              style={styles.input}
-              placeholder="Bank Name"
-              value={newBankName}
-              onChange={(e) => setNewBankName(e.target.value)}
-            />
-            <input
-              style={styles.input}
-              placeholder="Opening Balance"
-              type="number"
-              value={openingBalance}
-              onChange={(e) => setOpeningBalance(e.target.value)}
-            />
-            <div style={styles.modalButtonRow}>
-              <button
-                style={styles.modalButton}
-                onClick={() => setShowAddBankModal(false)}
-              >
-                <p style={styles.modalButtonText}>Cancel</p>
-              </button>
-              <button style={styles.modalButton} onClick={handleSubmitAddBank}>
-                <p style={styles.modalButtonText}>Submit</p>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Remove Bank Modal */}
-      {showRemoveBankModal && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modalContainer}>
-            <p style={styles.modalTitle}>Remove Bank</p>
-            <input
-              style={styles.input}
-              placeholder="Bank Name to Remove"
-              value={removeBankName}
-              onChange={(e) => setRemoveBankName(e.target.value)}
-            />
-            <div style={styles.modalButtonRow}>
-              <button
-                style={styles.modalButton}
-                onClick={() => setShowRemoveBankModal(false)}
-              >
-                <p style={styles.modalButtonText}>Cancel</p>
-              </button>
-              <button
-                style={styles.modalButton}
-                onClick={handleSubmitRemoveBank}
-              >
-                <p style={styles.modalButtonText}>Submit</p>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
@@ -247,79 +427,10 @@ const PersonalBankAccountTracking = () => {
 export default PersonalBankAccountTracking;
 
 const styles = {
-  container: {
-    display: "flex",
-    flexDirection: "column" as "column", // Corrected type
-    padding: 20,
-    backgroundColor: "#fff",
-  },
-  headerContainer: { display: "flex", alignItems: "center", marginBottom: 20 },
-  usrimg: { borderRadius: "50%" },
-  userInfo: { marginLeft: 10 },
-  helloname: { fontSize: 16, fontWeight: "bold" },
-  username: { fontSize: 14 },
-  logoutimg: { marginLeft: "auto" },
-  separator: { borderBottom: "1px solid #ccc", marginVertical: 10 },
-  topButtonsContainer: {
-    display: "flex",
-    flexDirection: "row" as "row",
-    justifyContent: "space-between" as "space-between",
-  },
-  topButton: { padding: 10, backgroundColor: "#007BFF", borderRadius: 5 },
-  topButtonText: { color: "#fff" },
-  bankListContainer: { maxHeight: 200, marginTop: 10 },
-  bankItem: {
-    padding: 10,
-    backgroundColor: "#f5f5f5",
-    borderRadius: 5,
-    marginBottom: 10,
-  },
-  bankText: { fontSize: 16 },
-  noAccountsText: {
-    TextAlign: "center" as "center",
-    fontSize: 16,
-    marginTop: 20,
-  },
-  cardContainer: { marginTop: 20 },
-  cardTitle: { fontSize: 18, fontWeight: "bold" },
-  balanceItem: {
-    flexDirection: "row" as "row",
-    justifyContent: "space-between" as "space-between",
-    paddingVertical: 8,
-  },
-  bankName: { fontSize: 16 },
-  bankBalance: { fontSize: 16, fontWeight: "bold" },
   modalOverlay: {
-    Position: "absolute" as "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
+    position: "fixed" as "fixed",
   },
   modalContainer: {
-    backgroundColor: "#fff",
-    padding: 20,
-    borderRadius: 10,
-    width: "80%",
+    position: "relative" as "relative",
   },
-  modalTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 10 },
-  input: {
-    width: "100%",
-    padding: 10,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 5,
-  },
-  modalButtonRow: {
-    display: "flex",
-    flexDirection: "row" as "row",
-    justifyContent: "space-between" as "space-between",
-  },
-  modalButton: { padding: 10, backgroundColor: "#007BFF", borderRadius: 5 },
-  modalButtonText: { color: "#fff", fontWeight: "bold" },
 };
