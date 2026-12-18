@@ -1,3 +1,4 @@
+
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
 "use client";
@@ -7,6 +8,17 @@ import { useRouter } from "next/navigation";
 import { FaTrash } from "react-icons/fa";
 import Image from "next/image";
 import apiClient from "@/lib/api/apiClient";
+import {
+  Search,
+  Plus,
+  Download,
+  Pencil,
+  CalendarDays,
+  User,
+  BookOpen,
+  FileText,
+  RefreshCw,
+} from "lucide-react";
 
 const ViewInvoices = () => {
   interface Invoice {
@@ -23,6 +35,7 @@ const ViewInvoices = () => {
       raw === "1" ||
       Number(raw) === 1 ||
       (typeof raw === "bigint" && Number(raw) === 1);
+
     return {
       customer_name: String(row.customer_name ?? ""),
       created_at: String(row.created_at ?? ""),
@@ -37,7 +50,6 @@ const ViewInvoices = () => {
   const [filteredInvoices, setFilteredInvoices] = useState<Invoice[]>([]);
   const router = useRouter();
 
-  // Component to format a date string for display (MM/DD/YYYY at HH:mm:ss)
   const FormattedDate = ({ dateString }: { dateString: string }) => {
     const date = new Date(dateString);
     const day = String(date.getDate()).padStart(2, "0");
@@ -46,6 +58,7 @@ const ViewInvoices = () => {
     const hours = String(date.getHours()).padStart(2, "0");
     const minutes = String(date.getMinutes()).padStart(2, "0");
     const seconds = String(date.getSeconds()).padStart(2, "0");
+
     return (
       <span>
         {month}/{day}/{year} at {hours}:{minutes}:{seconds}
@@ -53,7 +66,6 @@ const ViewInvoices = () => {
     );
   };
 
-  // Helper function to format a date string for URL usage (YYYY-MM-DD HH:mm:ss)
   const formatDateForUrl = (dateString: string) => {
     const date = new Date(dateString);
     const day = String(date.getDate()).padStart(2, "0");
@@ -62,6 +74,7 @@ const ViewInvoices = () => {
     const hours = String(date.getHours()).padStart(2, "0");
     const minutes = String(date.getMinutes()).padStart(2, "0");
     const seconds = String(date.getSeconds()).padStart(2, "0");
+
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   };
 
@@ -73,7 +86,7 @@ const ViewInvoices = () => {
     try {
       const response = await apiClient.get("/allinvoices");
       const rows = (response.data as Record<string, unknown>[]).map(
-        normalizeInvoiceRow,
+        normalizeInvoiceRow
       );
       setInvoices(rows);
       setFilteredInvoices(rows);
@@ -84,18 +97,23 @@ const ViewInvoices = () => {
 
   const searchByCustomer = async () => {
     const q = searchName.trim();
+
     if (!q) {
       window.alert("Please enter a customer name.");
       return;
     }
+
     try {
       const response = await apiClient.get(
-        `/invoices/customer/${encodeURIComponent(q)}`,
+        `/invoices/customer/${encodeURIComponent(q)}`
       );
+
       const rows = (response.data as Record<string, unknown>[]).map(
-        normalizeInvoiceRow,
+        normalizeInvoiceRow
       );
+
       setFilteredInvoices(rows);
+
       if (rows.length === 0) {
         window.alert("No invoices found for this customer.");
       }
@@ -108,11 +126,12 @@ const ViewInvoices = () => {
   const openInBrowser = (customerName: string, createdAt: string) => {
     const formattedDate = formatDateForUrl(createdAt);
     const encodedCreatedAt = encodeURIComponent(formattedDate);
+
     const url = apiClient.getUri({
       url: `/invoices/${encodeURIComponent(customerName)}/${encodedCreatedAt}/download`,
     });
+
     window.open(url, "_blank");
-    // window.open(url, "_blank");
   };
 
   const deleteInvoice = async (customerName: string, createdAt: string) => {
@@ -121,27 +140,29 @@ const ViewInvoices = () => {
 
     try {
       await apiClient.delete(
-        `/deleteinvoices/${encodeURIComponent(customerName)}/${encodedCreatedAt}`,
+        `/deleteinvoices/${encodeURIComponent(customerName)}/${encodedCreatedAt}`
       );
-      // Update both states to remove the deleted invoice
+
       setInvoices((prev) =>
         prev.filter(
           (invoice) =>
             !(
               invoice.customer_name === customerName &&
               invoice.created_at === createdAt
-            ),
-        ),
+            )
+        )
       );
+
       setFilteredInvoices((prev) =>
         prev.filter(
           (invoice) =>
             !(
               invoice.customer_name === customerName &&
               invoice.created_at === createdAt
-            ),
-        ),
+            )
+        )
       );
+
       window.alert("Invoice deleted successfully");
     } catch (error) {
       console.error("Error deleting invoice:", error);
@@ -156,217 +177,245 @@ const ViewInvoices = () => {
   };
 
   return (
-    <div className="container">
-      {/* Header with User Info */}
-      <div className="header-container">
-        <div className="user-img">
-          <Image
-            src="/webbuild/images/usericon.png"
-            alt="User Icon"
-            width={50}
-            height={50}
-          />
-        </div>
-        <div className="user-info">
-          <p className="helloname">Hello,</p>
-          <p className="username">OmSai</p>
-        </div>
-      </div>
+    <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8">
+      <div className="mx-auto max-w-6xl">
 
-      {/* Navigation Buttons */}
-      <div className="buttons-container">
-        <button
-          className="view-invoices-button"
-          onClick={() => router.push("/GenerateInvoice")}
-        >
-          New Invoice
-        </button>
-        <button
-          className="view-invoices-button"
-          onClick={() => router.push("/GstBilling_ledger")}
-        >
-          Billing Ledger
-        </button>
-      </div>
+        {/* Header */}
+        <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
 
-      {/* Search Section */}
-      <input
-        type="text"
-        className="search-input"
-        placeholder="Search by customer name"
-        value={searchName}
-        onChange={(e) => setSearchName(e.target.value)}
-      />
-      <button className="search-button" onClick={searchByCustomer}>
-        Search
-      </button>
+          <div className="flex items-center gap-4">
+            <Image
+              src="/webbuild/images/usericon.png"
+              alt="User Icon"
+              width={55}
+              height={55}
+              className="rounded-full border-2 border-white shadow-md"
+            />
 
-      {/* Invoice List */}
-      <div className="invoices-list">
-        {filteredInvoices.map((item, index) => (
-          <div key={index} className="invoice-item">
-            <div
-              className="delete-icon"
-              onClick={() =>
-                confirmDeleteInvoice(item.customer_name, item.created_at)
-              }
-            >
-              <FaTrash size={24} color="red" />
+            <div>
+              <p className="text-sm text-gray-500">Welcome back,</p>
+              <h1 className="text-2xl font-bold text-gray-800">OmSai</h1>
+              <p className="text-sm text-gray-500">Manage your GST invoices</p>
             </div>
-            <p className="invoice-text">Customer: {item.customer_name}</p>
-            <p>
-              <FormattedDate dateString={item.created_at} />
-            </p>
-            <div className="invoice-actions">
+          </div>
+
+          {/* Navigation Buttons */}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button
+              onClick={() => router.push("/GenerateInvoice")}
+              className="flex items-center justify-center gap-2 rounded-xl bg-purple-700 px-5 py-3 font-semibold text-white shadow-md transition-all hover:bg-purple-800 hover:shadow-lg"
+            >
+              <Plus size={20} />
+              New Invoice
+            </button>
+
+            <button
+              onClick={() => router.push("/GstBilling_ledger")}
+              className="flex items-center justify-center gap-2 rounded-xl border border-purple-200 bg-white px-5 py-3 font-semibold text-purple-700 shadow-sm transition-all hover:bg-purple-50"
+            >
+              <BookOpen size={20} />
+              Billing Ledger
+            </button>
+          </div>
+        </div>
+
+        {/* Page Heading */}
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-gray-800">
+            All GST Invoices
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            View and manage your customer invoices.
+          </p>
+        </div>
+
+        {/* Search */}
+        <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row">
+
+            <div className="relative flex-1">
+              <Search
+                size={20}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+
+              <input
+                type="text"
+                placeholder="Search by customer name..."
+                value={searchName}
+                onChange={(e) => setSearchName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") searchByCustomer();
+                }}
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-12 pr-4 text-sm text-gray-700 outline-none transition-all focus:border-purple-500 focus:bg-white focus:ring-2 focus:ring-purple-100"
+              />
+            </div>
+
+            <div className="flex gap-2">
               <button
-                type="button"
-                className={
-                  canEditInvoice(item)
-                    ? "edit-button"
-                    : "edit-button edit-button-disabled"
-                }
-                disabled={!canEditInvoice(item)}
-                title={
-                  canEditInvoice(item)
-                    ? "Edit line items and totals"
-                    : "Older PDF-only invoices have no saved product data to edit."
-                }
-                onClick={() =>
-                  router.push(
-                    `/EditGstInvoice?customer=${encodeURIComponent(item.customer_name)}&created=${encodeURIComponent(formatDateForUrl(item.created_at))}`,
-                  )
-                }
+                onClick={searchByCustomer}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-purple-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-purple-800 sm:flex-none"
               >
-                Edit
+                <Search size={18} />
+                Search
               </button>
+
               <button
-                type="button"
-                className="download-button"
-                onClick={() =>
-                  openInBrowser(item.customer_name, item.created_at)
-                }
+                onClick={() => {
+                  setSearchName("");
+                  setFilteredInvoices(invoices);
+                }}
+                className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100"
               >
-                Download
+                <RefreshCw size={17} />
+                Reset
               </button>
             </div>
           </div>
-        ))}
-      </div>
+        </div>
 
-      <style jsx>{`
-        .container {
-          padding: 20px;
-        }
-        .header-container {
-          display: flex;
-          align-items: center;
-          margin-bottom: 20px;
-        }
-        .user-img {
-          width: 50px;
-          height: 50px;
-          border-radius: 20px;
-          overflow: hidden;
-        }
-        .user-info {
-          margin-left: 10px;
-        }
-        .helloname {
-          font-size: 14px;
-          color: gray;
-          margin: 0;
-        }
-        .username {
-          font-size: 18px;
-          font-weight: bold;
-          color: darkslategrey;
-          margin: 0;
-        }
-        .buttons-container {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 20px;
-        }
-        .view-invoices-button {
-          padding: 10px;
-          width: 48%;
-          background-color: #841584;
-          border: none;
-          border-radius: 18px;
-          color: white;
-          font-size: 16px;
-          cursor: pointer;
-        }
-        .search-input {
-          height: 40px;
-          width: 100%;
-          border: 1px solid gray;
-          margin-bottom: 12px;
-          padding: 8px;
-          border-radius: 5px;
-          box-sizing: border-box;
-        }
-        .search-button {
-          background-color: #841584;
-          padding: 10px 0;
-          border: none;
-          border-radius: 5px;
-          margin-bottom: 20px;
-          width: 100%;
-          color: white;
-          font-size: 16px;
-          cursor: pointer;
-        }
-        .invoice-item {
-          position: relative;
-          padding: 16px;
-          border-bottom: 1px solid gray;
-          background-color: #f9f9f9;
-          margin: 8px 0;
-          border-radius: 5px;
-        }
-        .invoice-text {
-          font-size: 16px;
-          margin-bottom: 8px;
-        }
-        .delete-icon {
-          position: absolute;
-          top: 8px;
-          right: 8px;
-          z-index: 1;
-          cursor: pointer;
-        }
-        .invoice-actions {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          margin-top: 10px;
-        }
-        .edit-button {
-          background-color: white;
-          color: #841584;
-          border: 2px solid #841584;
-          padding: 10px;
-          border-radius: 5px;
-          font-size: 16px;
-          cursor: pointer;
-          width: 100%;
-        }
-        .edit-button-disabled {
-          opacity: 0.45;
-          cursor: not-allowed;
-        }
-        .download-button {
-          background-color: darkslategrey;
-          padding: 10px;
-          border: none;
-          border-radius: 5px;
-          color: white;
-          font-size: 16px;
-          cursor: pointer;
-          width: 100%;
-        }
-      `}</style>
+        {/* Invoice Count */}
+        <div className="mb-5 flex items-center justify-between">
+          <h3 className="font-semibold text-gray-700">Invoices</h3>
+
+          <span className="rounded-full bg-purple-100 px-3 py-1 text-sm font-semibold text-purple-700">
+            {filteredInvoices.length} Records
+          </span>
+        </div>
+
+        {/* Invoice List */}
+        {filteredInvoices.length === 0 ? (
+          <div className="rounded-2xl border border-gray-200 bg-white px-5 py-16 text-center shadow-sm">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-purple-100">
+              <FileText size={32} className="text-purple-700" />
+            </div>
+
+            <h3 className="mt-5 text-lg font-bold text-gray-800">
+              No Invoices Found
+            </h3>
+
+            <p className="mt-2 text-sm text-gray-500">
+              No invoices are available.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+            {filteredInvoices.map((item, index) => (
+              <div
+                key={index}
+                className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-purple-300 hover:shadow-lg sm:p-6"
+              >
+
+                {/* Card Header */}
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
+                      <FileText size={25} />
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                        GST Invoice
+                      </p>
+
+                      <h3 className="mt-1 text-base font-bold text-gray-800">
+                        {item.customer_name}
+                      </h3>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    title="Delete Invoice"
+                    onClick={() =>
+                      confirmDeleteInvoice(
+                        item.customer_name,
+                        item.created_at
+                      )
+                    }
+                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500 transition-all hover:bg-red-100 hover:text-red-700"
+                  >
+                    <FaTrash size={17} />
+                  </button>
+                </div>
+
+                {/* Divider */}
+                <div className="my-5 border-t border-gray-100" />
+
+                {/* Invoice Details */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 text-sm text-gray-600">
+                    <User size={17} className="text-purple-500" />
+                    <span>Customer: {item.customer_name}</span>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-sm text-gray-600">
+                    <CalendarDays size={17} className="text-purple-500" />
+                    <FormattedDate dateString={item.created_at} />
+                  </div>
+                </div>
+
+                {/* Edit Availability */}
+                <div className="mt-5">
+                  {canEditInvoice(item) ? (
+                    <span className="inline-flex items-center rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+                      Editable Invoice
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
+                      PDF Only - Editing Unavailable
+                    </span>
+                  )}
+                </div>
+
+                {/* Actions */}
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+
+                  <button
+                    type="button"
+                    className={
+                      canEditInvoice(item)
+                        ? "flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-purple-700 bg-white px-4 py-3 text-sm font-semibold text-purple-700 transition-all hover:bg-purple-50"
+                        : "flex flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-gray-200 bg-gray-100 px-4 py-3 text-sm font-semibold text-gray-400 opacity-70"
+                    }
+                    disabled={!canEditInvoice(item)}
+                    title={
+                      canEditInvoice(item)
+                        ? "Edit line items and totals"
+                        : "Older PDF-only invoices have no saved product data to edit."
+                    }
+                    onClick={() =>
+                      router.push(
+                        `/EditGstInvoice?customer=${encodeURIComponent(
+                          item.customer_name
+                        )}&created=${encodeURIComponent(
+                          formatDateForUrl(item.created_at)
+                        )}`
+                      )
+                    }
+                  >
+                    <Pencil size={17} />
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-3 text-sm font-semibold text-white transition-all hover:bg-purple-700"
+                    onClick={() =>
+                      openInBrowser(item.customer_name, item.created_at)
+                    }
+                  >
+                    <Download size={18} />
+                    Download
+                  </button>
+
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
