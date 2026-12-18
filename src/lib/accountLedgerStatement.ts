@@ -4,6 +4,7 @@
  */
 
 export interface BillingLedgerRow {
+  ledgerId?: number | string | null;
   Date: string;
   InvoiceNo: string;
   CustomerName?: string | null;
@@ -16,6 +17,7 @@ export interface BillingLedgerRow {
 
 /** One cash/advance payment event from billing_payment_receipt */
 export interface BillingPaymentReceiptRow {
+  ledgerId?: number | string | null;
   invoiceNo?: string | null;
   amount?: number | string | null;
   paymentMethod?: string | null;
@@ -55,7 +57,7 @@ export interface AccountDisplayRow {
   debit: number;
   credit: number;
   outstanding: number;
-  kind: 'opening' | 'line' | 'closing';
+  kind: "opening" | "line" | "closing";
 }
 
 function toNum(v: unknown): number {
@@ -64,7 +66,7 @@ function toNum(v: unknown): number {
 }
 
 function sliceDayKeyFromMysqlDate(d: string | undefined | null): string {
-  if (!d) return '';
+  if (!d) return "";
   const s = String(d).trim();
   return s.length >= 10 ? s.slice(0, 10) : s;
 }
@@ -76,30 +78,32 @@ function parseDayToTs(dayKey: string): number {
 }
 
 export function formatInr(n: number): string {
-  return n.toLocaleString('en-IN', {
+  return n.toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
 }
 
 export function formatLedgerDate(ts: number): string {
-  if (!ts) return '-';
-  return new Date(ts).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: '2-digit',
+  if (!ts) return "-";
+  return new Date(ts).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "2-digit",
   });
 }
 
 function pad2(n: number): string {
-  return String(n).padStart(2, '0');
+  return String(n).padStart(2, "0");
 }
 
 export function toYmd(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
-export function normalizeLedgerDateRange(range: LedgerDateRange): LedgerDateRange {
+export function normalizeLedgerDateRange(
+  range: LedgerDateRange,
+): LedgerDateRange {
   const startDate = range.startDate?.trim().slice(0, 10) || null;
   const endDate = range.endDate?.trim().slice(0, 10) || null;
   if (startDate && endDate && startDate > endDate) {
@@ -110,12 +114,12 @@ export function normalizeLedgerDateRange(range: LedgerDateRange): LedgerDateRang
 
 export function labelForLedgerDateRange(range: LedgerDateRange): string {
   const { startDate, endDate } = normalizeLedgerDateRange(range);
-  if (!startDate && !endDate) return 'All dates';
+  if (!startDate && !endDate) return "All dates";
   const fmt = (d: string) =>
-    new Date(parseDayToTs(d)).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
+    new Date(parseDayToTs(d)).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
     });
   if (startDate && endDate) return `${fmt(startDate)} – ${fmt(endDate)}`;
   if (startDate) return `From ${fmt(startDate)}`;
@@ -138,12 +142,29 @@ export function ledgerPresetThisYear(ref: Date = new Date()): LedgerDateRange {
 
 function paymentReceiptsForInvoice(
   receipts: BillingPaymentReceiptRow[],
-  invoiceNo: string
+  invoiceNo: string,
+  ledgerId: number | string | null | undefined,
+  invoiceNoCount: number,
 ): BillingPaymentReceiptRow[] {
-  const inv = String(invoiceNo ?? '').trim();
-  return receipts.filter(
-    (p) => p.invoiceNo != null && String(p.invoiceNo).trim() === inv
-  );
+  const inv = String(invoiceNo ?? "").trim();
+  const currentLedgerId = String(ledgerId ?? "").trim();
+
+  return receipts.filter((p) => {
+    const receiptLedgerId = String(p.ledgerId ?? "").trim();
+
+    // New records: match using the unique ledger identity.
+    if (receiptLedgerId !== "") {
+      return currentLedgerId !== "" && receiptLedgerId === currentLedgerId;
+    }
+
+    // Legacy records: invoice-number matching is safe only
+    // when that invoice number belongs to exactly one ledger row.
+    return (
+      invoiceNoCount === 1 &&
+      p.invoiceNo != null &&
+      String(p.invoiceNo).trim() === inv
+    );
+  });
 }
 
 function addPaymentJournalLines(
@@ -154,21 +175,23 @@ function addPaymentJournalLines(
     amount: number;
     method: string;
     payDay: string;
-  }
+  },
 ): void {
   for (const p of receipts) {
     const amt = toNum(p.amount);
     if (amt <= 0) continue;
-    const inv = p.invoiceNo != null && String(p.invoiceNo).trim() !== '';
+    const inv = p.invoiceNo != null && String(p.invoiceNo).trim() !== "";
     const payDayRaw = p.paymentReceivedDate
       ? sliceDayKeyFromMysqlDate(String(p.paymentReceivedDate))
       : sliceDayKeyFromMysqlDate(p.createdAt);
     const payDay =
-      payDayRaw && payDayRaw.length >= 10 ? payDayRaw : sliceDayKeyFromMysqlDate(p.createdAt);
+      payDayRaw && payDayRaw.length >= 10
+        ? payDayRaw
+        : sliceDayKeyFromMysqlDate(p.createdAt);
     const method =
-      p.paymentMethod && String(p.paymentMethod).trim() !== ''
+      p.paymentMethod && String(p.paymentMethod).trim() !== ""
         ? String(p.paymentMethod)
-        : 'Payment';
+        : "Payment";
     const particulars = inv
       ? `Payment received — ${method} (Invoice ${p.invoiceNo})`
       : `Advance payment — ${method}`;
@@ -177,8 +200,8 @@ function addPaymentJournalLines(
       sortOrd: 1,
       dayKey: payDay,
       particulars,
-      vchType: inv ? 'Payment' : 'Advance',
-      vchNo: inv ? String(p.invoiceNo) : 'ADV',
+      vchType: inv ? "Payment" : "Advance",
+      vchNo: inv ? String(p.invoiceNo) : "ADV",
       debit: amt,
       credit: 0,
     });
@@ -190,7 +213,7 @@ function addPaymentJournalLines(
       sortOrd: 1,
       dayKey: legacy.payDay,
       particulars: `Payment received — ${legacy.method}`,
-      vchType: 'Payment',
+      vchType: "Payment",
       vchNo: legacy.invoiceNo,
       debit: legacy.amount,
       credit: 0,
@@ -200,15 +223,33 @@ function addPaymentJournalLines(
 
 export function expandBillingRowsToJournal(
   rows: BillingLedgerRow[],
-  paymentReceipts: BillingPaymentReceiptRow[] = []
+  paymentReceipts: BillingPaymentReceiptRow[] = [],
 ): JournalLine[] {
   const out: JournalLine[] = [];
   const invoiceReceipts = paymentReceipts.filter(
-    (p) => p.invoiceNo != null && String(p.invoiceNo).trim() !== ''
+    (p) => p.invoiceNo != null && String(p.invoiceNo).trim() !== "",
   );
   const advanceReceipts = paymentReceipts.filter(
-    (p) => p.invoiceNo == null || String(p.invoiceNo).trim() === ''
+    (p) => p.invoiceNo == null || String(p.invoiceNo).trim() === "",
   );
+
+  const invoiceNoCounts = new Map<string, number>();
+  const unallocatedLegacyPayments = new Map<
+    string,
+    {
+      invoiceNo: string;
+      amount: number;
+      method: string;
+      payDay: string;
+    }
+  >();
+  for (const row of rows) {
+    const invoiceNo = String(row.InvoiceNo ?? "").trim();
+
+    if (invoiceNo !== "") {
+      invoiceNoCounts.set(invoiceNo, (invoiceNoCounts.get(invoiceNo) ?? 0) + 1);
+    }
+  }
 
   const sorted = [...rows].sort((a, b) => {
     const da = sliceDayKeyFromMysqlDate(a.Date);
@@ -222,7 +263,7 @@ export function expandBillingRowsToJournal(
     const invTs = parseDayToTs(invDay);
     const totalAmount = toNum(row.TotalAmount);
     const totalPaid = toNum(row.TotalPaid);
-    const invNo = String(row.InvoiceNo ?? '');
+    const invNo = String(row.InvoiceNo ?? "");
 
     if (totalAmount > 0) {
       out.push({
@@ -230,36 +271,78 @@ export function expandBillingRowsToJournal(
         sortOrd: 0,
         dayKey: invDay,
         particulars: `Invoice ${row.InvoiceNo}`,
-        vchType: 'Invoice',
+        vchType: "Invoice",
         vchNo: invNo,
         debit: 0,
         credit: totalAmount,
       });
     }
 
-    const invPayments = paymentReceiptsForInvoice(invoiceReceipts, invNo);
+    const invPayments = paymentReceiptsForInvoice(
+      invoiceReceipts,
+      invNo,
+      row.ledgerId,
+      invoiceNoCounts.get(invNo.trim()) ?? 0,
+    );
     const receiptSum = invPayments.reduce((s, p) => s + toNum(p.amount), 0);
 
     addPaymentJournalLines(out, invPayments);
 
     if (totalPaid > receiptSum + 0.005) {
+      const fallbackAmount = totalPaid - receiptSum;
+
       const payDayRaw = row.PaymentReceivedDate
         ? sliceDayKeyFromMysqlDate(String(row.PaymentReceivedDate))
-        : '';
+        : "";
+
       const payDay = payDayRaw && payDayRaw.length >= 10 ? payDayRaw : invDay;
+
       const method =
-        row.PaymentMethod && String(row.PaymentMethod) !== 'None'
+        row.PaymentMethod && String(row.PaymentMethod) !== "None"
           ? String(row.PaymentMethod)
-          : 'Payment';
-      addPaymentJournalLines(out, [], {
-        invoiceNo: invNo,
-        amount: totalPaid - receiptSum,
-        method,
-        payDay,
-      });
+          : "Payment";
+
+      const isDuplicateInvoiceNo = (invoiceNoCounts.get(invNo.trim()) ?? 0) > 1;
+
+      if (isDuplicateInvoiceNo) {
+        // Keep the amount, but do not attribute it to either duplicate invoice.
+        const key = `${invNo.trim()}|${payDay}|${method}`;
+
+        const existing = unallocatedLegacyPayments.get(key);
+
+        if (existing) {
+          existing.amount += fallbackAmount;
+        } else {
+          unallocatedLegacyPayments.set(key, {
+            invoiceNo: invNo,
+            amount: fallbackAmount,
+            method,
+            payDay,
+          });
+        }
+      } else {
+        // Preserve the existing fallback for unique invoice numbers.
+        addPaymentJournalLines(out, [], {
+          invoiceNo: invNo,
+          amount: fallbackAmount,
+          method,
+          payDay,
+        });
+      }
     }
   }
-
+  for (const legacy of unallocatedLegacyPayments.values()) {
+    out.push({
+      ts: parseDayToTs(legacy.payDay),
+      sortOrd: 1,
+      dayKey: legacy.payDay,
+      particulars: `Unallocated historical paid amount - duplicate invoice no. ${legacy.invoiceNo}`,
+      vchType: "Payment",
+      vchNo: "UNALLOCATED",
+      debit: legacy.amount,
+      credit: 0,
+    });
+  }
   addPaymentJournalLines(out, advanceReceipts);
 
   out.sort((a, b) => {
@@ -270,7 +353,10 @@ export function expandBillingRowsToJournal(
   return out;
 }
 
-function sumJournalBeforeDay(journal: JournalLine[], beforeDay: string): number {
+function sumJournalBeforeDay(
+  journal: JournalLine[],
+  beforeDay: string,
+): number {
   let bal = 0;
   for (const j of journal) {
     if (j.dayKey < beforeDay) {
@@ -283,7 +369,7 @@ function sumJournalBeforeDay(journal: JournalLine[], beforeDay: string): number 
 export function buildAccountLedgerDisplay(
   rows: BillingLedgerRow[],
   dateRange: LedgerDateRange,
-  paymentReceipts: BillingPaymentReceiptRow[] = []
+  paymentReceipts: BillingPaymentReceiptRow[] = [],
 ): {
   rows: AccountDisplayRow[];
   periodLabel: string;
@@ -317,14 +403,14 @@ export function buildAccountLedgerDisplay(
     display.push({
       key: `op-${k++}`,
       dateDisplay: formatLedgerDate(parseDayToTs(startDate)),
-      drCr: opening > 0 ? 'Cr' : 'Dr',
-      particulars: 'Opening balance (brought forward)',
-      vchType: '—',
-      vchNo: '—',
+      drCr: opening > 0 ? "Cr" : "Dr",
+      particulars: "Opening balance (brought forward)",
+      vchType: "—",
+      vchNo: "—",
       debit: opening < 0 ? Math.abs(opening) : 0,
       credit: opening > 0 ? opening : 0,
       outstanding: opening,
-      kind: 'opening',
+      kind: "opening",
     });
   }
 
@@ -338,14 +424,14 @@ export function buildAccountLedgerDisplay(
     display.push({
       key: `ln-${k++}`,
       dateDisplay: formatLedgerDate(j.ts),
-      drCr: j.debit > 0 ? 'Dr' : j.credit > 0 ? 'Cr' : '',
+      drCr: j.debit > 0 ? "Dr" : j.credit > 0 ? "Cr" : "",
       particulars: j.particulars,
       vchType: j.vchType,
       vchNo: j.vchNo,
       debit: j.debit,
       credit: j.credit,
       outstanding: running,
-      kind: 'line',
+      kind: "line",
     });
   }
 
@@ -361,15 +447,15 @@ export function buildAccountLedgerDisplay(
           : 0;
     display.push({
       key: `cl-${k++}`,
-      dateDisplay: endTs ? formatLedgerDate(endTs) : '—',
-      drCr: closing > 0 ? 'Cr' : closing < 0 ? 'Dr' : '',
-      particulars: 'Closing balance (outstanding receivable)',
-      vchType: '—',
-      vchNo: '—',
+      dateDisplay: endTs ? formatLedgerDate(endTs) : "—",
+      drCr: closing > 0 ? "Cr" : closing < 0 ? "Dr" : "",
+      particulars: "Closing balance (outstanding receivable)",
+      vchType: "—",
+      vchNo: "—",
       debit: closing < 0 ? Math.abs(closing) : 0,
       credit: closing > 0 ? closing : 0,
       outstanding: closing,
-      kind: 'closing',
+      kind: "closing",
     });
   }
 
