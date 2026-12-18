@@ -18,6 +18,14 @@ import {
 } from "@/lib/ledgerExport";
 import apiClient from "@/lib/api/apiClient";
 
+type BillingPaymentTransactionRow = {
+  id: number;
+  amount: number | string;
+  paymentMethod?: string | null;
+  paymentReceivedDate?: string | null;
+  createdAt?: string | null;
+};
+
 const GSTBillingLedger = () => {
   const [ledgerData, setLedgerData] = useState<any[]>([]);
   const [statementSource, setStatementSource] = useState<BillingLedgerRow[]>(
@@ -26,6 +34,10 @@ const GSTBillingLedger = () => {
   const [paymentReceipts, setPaymentReceipts] = useState<
     BillingPaymentReceiptRow[]
   >([]);
+  const [paymentTransactions, setPaymentTransactions] = useState<
+    BillingPaymentTransactionRow[]
+  >([]);
+  const [showOldTable, setShowOldTable] = useState(false);
   const [ledgerDateRange, setLedgerDateRange] =
     useState<LedgerDateRange>(ALL_LEDGER_DATES);
   const [customerName, setCustomerName] = useState("");
@@ -107,6 +119,7 @@ const GSTBillingLedger = () => {
     if (!name) {
       setStatementSource([]);
       setPaymentReceipts([]);
+      setPaymentTransactions([]);
       return;
     }
     Promise.all([
@@ -119,10 +132,19 @@ const GSTBillingLedger = () => {
           customer_name: name,
         },
       }),
+      apiClient.get("/billing-payment-transactions", {
+        params: {
+          ledger_type: "gst",
+          customer_name: name,
+        },
+      }),
     ])
-      .then(([ledgerRes, payRes]) => {
+      .then(([ledgerRes, payRes, transactionsRes]) => {
         setStatementSource(ledgerRes.data as BillingLedgerRow[]);
         setPaymentReceipts(payRes.data as BillingPaymentReceiptRow[]);
+        setPaymentTransactions(
+          transactionsRes.data as BillingPaymentTransactionRow[],
+        );
       })
       .catch((error) => {
         console.error("Error fetching account ledger data:", error);
@@ -166,6 +188,8 @@ const GSTBillingLedger = () => {
   useEffect(() => {
     setStatementSource([]);
     setPaymentReceipts([]);
+    setPaymentTransactions([]);
+    setShowOldTable(false);
     setLedgerDateRange(ALL_LEDGER_DATES);
   }, [customerName]);
 
@@ -322,19 +346,72 @@ const GSTBillingLedger = () => {
         </div>
       )}
 
-      {customerName && (
-        <AccountLedgerSection
-          rows={statementSource}
-          paymentReceipts={paymentReceipts}
-          customerName={customerName}
-          ledgerTitle="GST"
-          dateRange={ledgerDateRange}
-          onDateRangeChange={setLedgerDateRange}
-        />
-      )}
+      {/* Preserve the existing AccountLedgerSection workflow */}
+<AccountLedgerSection
+  rows={statementSource}
+  paymentReceipts={paymentReceipts}
+  customerName={customerName}
+  ledgerTitle="GST"
+  dateRange={ledgerDateRange}
+  onDateRangeChange={setLedgerDateRange}
+/>
 
-      {/* Table Section */}
-      <div className="table-container">
+{/* Actual payment transactions statement */}
+<div className="table-container payment-transactions-section">
+  <h3>Payment Statement - {customerName}</h3>
+
+  <div className="payment-transactions-table">
+    <div className="table-header">
+      <div className="cell" style={{ width: "180px" }}>
+        Payment Date
+      </div>
+      <div className="cell" style={{ width: "180px" }}>
+        Payment Method
+      </div>
+      <div className="cell" style={{ width: "180px" }}>
+        Amount Received
+      </div>
+    </div>
+
+    <div className="table-body">
+      {paymentTransactions.length > 0 ? (
+        paymentTransactions.map((item) => (
+          <div key={item.id} className="row">
+            <div className="cell" style={{ width: "180px" }}>
+              {item.paymentReceivedDate || item.createdAt || "-"}
+            </div>
+            <div className="cell" style={{ width: "180px" }}>
+              {item.paymentMethod || "-"}
+            </div>
+            <div className="cell" style={{ width: "180px" }}>
+              {Number(item.amount || 0).toFixed(2)}
+            </div>
+          </div>
+        ))
+      ) : (
+        <div className="row">
+          <div className="cell" style={{ width: "540px" }}>
+            No payment transactions found.
+          </div>
+        </div>
+      )}
+    </div>
+  </div>
+</div>
+
+      {/* Toggle only the original invoice table; AccountLedgerSection remains unchanged */}
+      <div className="old-table-toggle-container">
+        <button
+          className="payment-export-button old-table-toggle-button"
+          onClick={() => setShowOldTable((current) => !current)}
+        >
+          {showOldTable ? "Hide Entire Records" : "View Entire Records"}
+        </button>
+      </div>
+
+      {/* Original invoice table */}
+      {showOldTable && (
+        <div className="table-container">
         <div className="table-header">
           <div className="cell" style={{ width: "143px" }}>
             Date
@@ -409,7 +486,8 @@ const GSTBillingLedger = () => {
             </div>
           ))}
         </div>
-      </div>
+        </div>
+      )}
 
       {/* Styled JSX */}
       <style jsx>{`
@@ -511,6 +589,38 @@ const GSTBillingLedger = () => {
         }
         .table-container {
           overflow-x: auto;
+        }
+        .payment-transactions-section {
+  margin-top: 16px;
+  margin-bottom: 20px;
+}
+
+.payment-transactions-table {
+  width: 540px;
+  max-width: 100%;
+}
+
+.payment-transactions-table .table-header,
+.payment-transactions-table .table-body {
+  width: 540px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.payment-transactions-table .table-header {
+  background-color: #d3d3d3;
+}
+        .payment-transactions-section h3 {
+          margin: 0 0 10px;
+        }
+        .old-table-toggle-container {
+          display: flex;
+          justify-content: flex-end;
+          margin: 10px 0 20px;
+        }
+        .old-table-toggle-button {
+          flex: 0 0 auto;
+          margin: 0;
         }
         .table-header,
         .row {
