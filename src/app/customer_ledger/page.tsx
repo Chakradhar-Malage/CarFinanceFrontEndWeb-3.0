@@ -1,9 +1,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 "use client";
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import apiClient from "@/lib/api/apiClient";
+
+import {
+  Search,
+  User,
+  MapPin,
+  CalendarDays,
+  Wallet,
+  Plus,
+  Minus,
+  CheckCircle2,
+  RefreshCw,
+  AlertCircle,
+  FileText,
+} from "lucide-react";
 
 const CustomerLedger = () => {
   const [ledgerData, setLedgerData] = useState<any[]>([]);
@@ -73,7 +88,10 @@ const CustomerLedger = () => {
     };
 
     try {
-      const response = await apiClient.post("/saveCustomerLedger", requestBody);
+      const response = await apiClient.post(
+        "/saveCustomerLedger",
+        requestBody,
+      );
 
       const data = response.data;
 
@@ -99,7 +117,8 @@ const CustomerLedger = () => {
           "Server error",
       );
     }
-  };  
+  };
+
   // ================= RENDER CARD =================
 
   const renderLedgerItem = (item: any, index: number) => {
@@ -107,465 +126,384 @@ const CustomerLedger = () => {
     const isNegative = balance < 0;
 
     return (
-      <div key={index} className="card">
-        <div className="cardHeader">
-          <div className="customerInfo">
-            <h2 className="customerName">{item.customer_name}</h2>
-            <p className="customerAddress">Address: {item.address || "N/A"}</p>
-            <div className="metaInfo">
-              <p className="transactionDate">
-                {new Date(item.transaction_date).toLocaleString()}
-              </p>
-              <div className={`balance ${isNegative ? "negative" : ""}`}>
-                Rs.{Math.abs(balance).toFixed(2)}
-                <span className="balanceLabel">
-                  {isNegative ? " owed" : " credit"}
-                </span>
-              </div>
+      <div
+        key={index}
+        className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-purple-300 hover:shadow-lg sm:p-6"
+      >
+        {/* Card Header */}
+        <div className="flex items-start justify-between gap-3">
+
+          <div className="flex min-w-0 items-center gap-3">
+
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
+              <User size={25} />
             </div>
+
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                Customer Ledger
+              </p>
+
+              <h3 className="mt-1 break-words text-base font-bold text-gray-800">
+                {item.customer_name}
+              </h3>
+            </div>
+
+          </div>
+
+          <span
+            className={`shrink-0 rounded-lg px-3 py-1 text-xs font-semibold ${
+              isNegative
+                ? "bg-red-50 text-red-700"
+                : "bg-green-50 text-green-700"
+            }`}
+          >
+            {isNegative ? "Outstanding" : "Credit"}
+          </span>
+
+        </div>
+
+        {/* Divider */}
+        <div className="my-5 border-t border-gray-100" />
+
+        {/* Customer Details */}
+        <div className="space-y-3">
+
+          <div className="flex items-start gap-3 text-sm text-gray-600">
+            <MapPin
+              size={17}
+              className="mt-0.5 shrink-0 text-purple-500"
+            />
+
+            <span className="break-words">
+              {item.address || "N/A"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 text-sm text-gray-600">
+            <CalendarDays
+              size={17}
+              className="shrink-0 text-purple-500"
+            />
+
+            <span>
+              {new Date(item.transaction_date).toLocaleString()}
+            </span>
+          </div>
+
+        </div>
+
+        {/* Balance Section */}
+        <div
+          className={`mt-5 rounded-xl border p-4 ${
+            isNegative
+              ? "border-red-100 bg-red-50"
+              : "border-green-100 bg-green-50"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-3">
+
+            <div className="flex items-center gap-2">
+              <Wallet
+                size={19}
+                className={isNegative ? "text-red-600" : "text-green-600"}
+              />
+
+              <span className="text-sm font-medium text-gray-600">
+                Current Balance
+              </span>
+            </div>
+
+            <div className="text-right">
+              <p
+                className={`text-xl font-bold ${
+                  isNegative ? "text-red-600" : "text-green-600"
+                }`}
+              >
+                Rs. {Math.abs(balance).toFixed(2)}
+              </p>
+
+              <p
+                className={`text-xs font-medium ${
+                  isNegative ? "text-red-500" : "text-green-600"
+                }`}
+              >
+                {isNegative ? "Amount Owed" : "Available Credit"}
+              </p>
+            </div>
+
           </div>
         </div>
 
-        <div className="inputSection">
-          <input
-            className="amountInput"
-            type="number"
-            placeholder="Enter amount"
-            value={modifyAmounts[index] || ""}
-            onChange={(e) => {
-              const temp = [...modifyAmounts];
-              temp[index] = e.target.value;
-              setModifyAmounts(temp);
-            }}
-          />
+        {/* Transaction Section */}
+        <div className="mt-6 border-t border-gray-100 pt-5">
 
-          <div className="buttonGroup">
-            <div className="transactionButtons">
-              <button
-                className={`transButton credit ${
-                  selectedCustomerIndex === index &&
-                  transactionType === "credit"
-                    ? "active"
-                    : ""
-                }`}
-                onClick={() => {
-                  setTransactionType("credit");
-                  setSelectedCustomerIndex(index);
-                }}
-              >
-                Add Credit
-              </button>
+          <div className="mb-4 flex items-center gap-2">
+            <FileText size={18} className="text-purple-600" />
 
-              <button
-                className={`transButton debit ${
-                  selectedCustomerIndex === index && transactionType === "debit"
-                    ? "active"
-                    : ""
-                }`}
-                onClick={() => {
-                  setTransactionType("debit");
-                  setSelectedCustomerIndex(index);
+            <h4 className="text-sm font-bold text-gray-800">
+              Modify Transaction
+            </h4>
+          </div>
+
+          {/* Amount Input */}
+          <div className="mb-4">
+            <label className="mb-2 block text-sm font-medium text-gray-600">
+              Enter Amount
+            </label>
+
+            <div className="relative">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-400">
+                Rs.
+              </span>
+
+              <input
+                type="number"
+                placeholder="Enter amount"
+                value={modifyAmounts[index] || ""}
+                onChange={(e) => {
+                  const temp = [...modifyAmounts];
+                  temp[index] = e.target.value;
+                  setModifyAmounts(temp);
                 }}
-              >
-                Add Debit
-              </button>
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-12 pr-4 text-sm text-gray-700 outline-none transition-all focus:border-purple-500 focus:bg-white focus:ring-2 focus:ring-purple-100"
+              />
             </div>
+          </div>
+
+          {/* Transaction Type Buttons */}
+          <div className="mb-4 grid grid-cols-2 gap-3">
 
             <button
-              className="saveButton"
-              onClick={handleModifyPayment}
-              disabled={selectedCustomerIndex !== index}
+              className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold transition-all ${
+                selectedCustomerIndex === index &&
+                transactionType === "credit"
+                  ? "bg-purple-700 text-white shadow-md"
+                  : "border border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100"
+              }`}
+              onClick={() => {
+                setTransactionType("credit");
+                setSelectedCustomerIndex(index);
+              }}
             >
-              Confirm Transaction
+              <Plus size={18} />
+              Add Credit
             </button>
+
+            <button
+              className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold transition-all ${
+                selectedCustomerIndex === index &&
+                transactionType === "debit"
+                  ? "bg-red-600 text-white shadow-md"
+                  : "border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+              }`}
+              onClick={() => {
+                setTransactionType("debit");
+                setSelectedCustomerIndex(index);
+              }}
+            >
+              <Minus size={18} />
+              Add Debit
+            </button>
+
           </div>
+
+          {/* Confirm Transaction */}
+          <button
+            onClick={handleModifyPayment}
+            disabled={selectedCustomerIndex !== index}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-3 text-sm font-semibold text-white transition-all hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <CheckCircle2 size={18} />
+            Confirm Transaction
+          </button>
+
         </div>
       </div>
     );
   };
 
-  // ================= UI STATES =================
+  // ================= LOADING STATE =================
 
   if (loading) {
     return (
-      <div className="safeArea">
-        <div className="loadingContainer">
-          <div className="spinner"></div>
-          <p className="loadingText">Loading ledger data...</p>
+      <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8">
+        <div className="mx-auto flex min-h-[60vh] max-w-6xl flex-col items-center justify-center rounded-2xl bg-white shadow-sm">
+
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-purple-200 border-t-purple-700" />
+
+          <p className="mt-4 text-sm text-gray-500">
+            Loading ledger data...
+          </p>
+
         </div>
       </div>
     );
   }
+
+  // ================= ERROR STATE =================
 
   if (error) {
     return (
-      <div className="safeArea">
-        <div className="errorContainer">
-          <div className="errorIcon">⚠️</div>
-          <p className="errorText">{error}</p>
-          <button className="retryButton" onClick={fetchLedgerData}>
+      <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8">
+        <div className="mx-auto flex min-h-[50vh] max-w-6xl flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white px-5 py-16 text-center shadow-sm">
+
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
+            <AlertCircle size={32} className="text-red-600" />
+          </div>
+
+          <h3 className="mt-5 text-lg font-bold text-gray-800">
+            Unable to Load Ledger
+          </h3>
+
+          <p className="mt-2 text-sm text-red-500">
+            {error}
+          </p>
+
+          <button
+            className="mt-5 flex items-center gap-2 rounded-xl bg-purple-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-purple-800"
+            onClick={fetchLedgerData}
+          >
+            <RefreshCw size={17} />
             Try Again
           </button>
+
         </div>
       </div>
     );
   }
 
-  // ================= MAIN =================
+  // ================= MAIN UI =================
 
   return (
-    <div className="safeArea">
-      <header className="appHeader">
-        <div className="headerContent">
-          <div className="userInfo">
-            <div className="userAvatar">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M18.685 19.097A9.723 9.723 0 0021.75 12c0-5.385-4.365-9.75-9.75-9.75S2.25 6.615 2.25 12a9.723 9.723 0 003.065 7.097A9.716 9.716 0 0012 21.75a9.716 9.716 0 006.685-2.653zm-12.54-1.285A7.486 7.486 0 0112 15a7.486 7.486 0 015.855 2.812A8.224 8.224 0 0112 20.25a8.224 8.224 0 01-5.855-2.438zM15.75 9a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
-            <div className="userDetails">
-              <p className="greeting">Good Day,</p>
-              <h1 className="userName">OmSai</h1>
-            </div>
-          </div>
-          <button className="logoutButton">
+    <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8">
+
+      <div className="mx-auto max-w-6xl">
+
+        {/* Header */}
+        <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+
+          <div className="flex items-center gap-4">
+
             <Image
-              className="logoutIcon"
+              src="/webbuild/images/usericon.png"
+              alt="User Icon"
+              width={55}
+              height={55}
+              className="rounded-full border-2 border-white shadow-md"
+            />
+
+            <div>
+              <p className="text-sm text-gray-500">
+                Welcome back,
+              </p>
+
+              <h1 className="text-2xl font-bold text-gray-800">
+                Om Sai
+              </h1>
+
+              <p className="text-sm text-gray-500">
+                Manage your customer ledger
+              </p>
+            </div>
+
+          </div>
+
+          {/* Existing Logout Button - UI Only */}
+          <button
+            className="flex items-center justify-center gap-2 self-end rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-600 shadow-sm transition-colors hover:bg-gray-100 sm:self-auto"
+          >
+            <Image
               src="/webbuild/images/Logout.png"
               alt="Logout"
-              width={28}
-              height={28}
+              width={20}
+              height={20}
             />
+
+            Logout
           </button>
-        </div>
-      </header>
 
-      <main className="mainContent">
-        <div className="searchContainer">
-          <input
-            type="text"
-            className="searchInput"
-            placeholder="Search by customer name..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
         </div>
 
-        <div className="listContainer">
-          {filteredLedgerData.length > 0 ? (
-            filteredLedgerData.map((item, index) =>
+        {/* Page Title */}
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-gray-800">
+            Customer Ledger
+          </h2>
+
+          <p className="mt-1 text-sm text-gray-500">
+            View customer balances and manage credit and debit transactions.
+          </p>
+        </div>
+
+        {/* Search Section */}
+        <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+
+          <div className="relative">
+
+            <Search
+              size={20}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+
+            <input
+              type="text"
+              placeholder="Search by customer name..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-12 pr-4 text-sm text-gray-700 outline-none transition-all focus:border-purple-500 focus:bg-white focus:ring-2 focus:ring-purple-100"
+            />
+
+          </div>
+
+        </div>
+
+        {/* Customer Count */}
+        <div className="mb-5 flex items-center justify-between">
+
+          <h3 className="font-semibold text-gray-700">
+            Customer Records
+          </h3>
+
+          <span className="rounded-full bg-purple-100 px-3 py-1 text-sm font-semibold text-purple-700">
+            {filteredLedgerData.length} Records
+          </span>
+
+        </div>
+
+        {/* Customer Ledger Cards */}
+        {filteredLedgerData.length > 0 ? (
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+
+            {filteredLedgerData.map((item, index) =>
               renderLedgerItem(item, index),
-            )
-          ) : (
-            <p>No matching customer found.</p>
-          )}
-        </div>
-      </main>
+            )}
 
-      <style jsx global>{`
-        * {
-          box-sizing: border-box;
-          margin: 0;
-          padding: 0;
-        }
-        :root {
-          --primary-color: #6d28d9;
-          --secondary-color: #8b5cf6;
-          --success-color: #10b981;
-          --error-color: #ef4444;
-          --text-dark: #1f2937;
-          --text-light: #6b7280;
-          --background: #f8fafc;
-        }
-        .safeArea {
-          min-height: 100vh;
-          background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-          font-family:
-            "Inter",
-            -apple-system,
-            BlinkMacSystemFont,
-            "Segoe UI",
-            Roboto,
-            sans-serif;
-          padding: 1rem;
-        }
-        .appHeader {
-          background: white;
-          border-radius: 1rem;
-          padding: 1rem;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-          margin-bottom: 2rem;
-        }
-        .headerContent {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          max-width: 1200px;
-          margin: 0 auto;
-        }
-        .userInfo {
-          display: flex;
-          align-items: center;
-          gap: 1rem;
-        }
-        .userAvatar {
-          width: 48px;
-          height: 48px;
-          border-radius: 50%;
-          background: #e9d5ff;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .userAvatar svg {
-          width: 28px;
-          height: 28px;
-          color: var(--primary-color);
-        }
-        .userDetails .greeting {
-          color: var(--text-light);
-          font-size: 0.875rem;
-        }
-        .userName {
-          color: var(--text-dark);
-          font-size: 1.25rem;
-          font-weight: 600;
-        }
-        .logoutButton {
-          background: none;
-          border: none;
-          padding: 0.5rem;
-          border-radius: 50%;
-          transition: background 0.2s;
-        }
-        .logoutButton:hover {
-          background: #f1f5f9;
-        }
-        .mainContent {
-          max-width: 1200px;
-          margin: 0 auto;
-        }
-        .listContainer {
-          display: grid;
-          gap: 1.5rem;
-        }
-        .card {
-          background: white;
-          border-radius: 1rem;
-          padding: 1.5rem;
-          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-          transition:
-            transform 0.2s,
-            box-shadow 0.2s;
-        }
-        .card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
-        }
-        .cardHeader {
-          margin-bottom: 1.5rem;
-        }
-        .customerName {
-          color: var(--text-dark);
-          font-size: 1.125rem;
-          font-weight: 600;
-          margin-bottom: 0.25rem;
-        }
-        .metaInfo {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-        .transactionDate {
-          color: var(--text-light);
-          font-size: 0.875rem;
-        }
-        .balance {
-          font-size: 1.25rem;
-          font-weight: 600;
-          color: var(--success-color);
-          display: flex;
-          align-items: baseline;
-          gap: 0.5rem;
-        }
-        .balance.negative {
-          color: var(--error-color);
-        }
-        .balanceLabel {
-          font-size: 0.75rem;
-          font-weight: 400;
-          color: currentColor;
-          opacity: 0.8;
-        }
-        .inputSection {
-          display: grid;
-          gap: 1rem;
-        }
-        .amountInput {
-          width: 100%;
-          padding: 0.875rem;
-          border: 2px solid #e2e8f0;
-          border-radius: 0.75rem;
-          font-size: 1rem;
-          transition: border-color 0.2s;
-        }
-        .amountInput:focus {
-          outline: none;
-          border-color: var(--primary-color);
-          box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.1);
-        }
-        .buttonGroup {
-          display: grid;
-          gap: 1rem;
-        }
-        .transactionButtons {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 0.75rem;
-        }
-        .transButton {
-          padding: 0.75rem;
-          border: none;
-          border-radius: 0.75rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-        .transButton.credit {
-          background: #e9d5ff;
-          color: var(--primary-color);
-        }
-        .transButton.credit.active,
-        .transButton.credit:hover {
-          background: var(--primary-color);
-          color: white;
-        }
-        .transButton.debit {
-          background: #fee2e2;
-          color: var(--error-color);
-        }
-        .transButton.debit.active,
-        .transButton.debit:hover {
-          background: var(--error-color);
-          color: white;
-        }
-        .saveButton {
-          width: 100%;
-          padding: 1rem;
-          background: linear-gradient(
-            135deg,
-            var(--primary-color),
-            var(--secondary-color)
-          );
-          color: white;
-          border: none;
-          border-radius: 0.75rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: opacity 0.2s;
-        }
-        .saveButton:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-        .loadingContainer {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          min-height: 50vh;
-          gap: 1.5rem;
-        }
-        .spinner {
-          width: 3rem;
-          height: 3rem;
-          border: 4px solid #e2e8f0;
-          border-top-color: var(--primary-color);
-          border-radius: 50%;
-          animation: spin 1s linear infinite;
-        }
-        .loadingText {
-          color: var(--text-light);
-          font-size: 1.125rem;
-        }
-        .errorContainer {
-          text-align: center;
-          padding: 2rem;
-          max-width: 400px;
-          margin: 2rem auto;
-        }
-        .errorIcon {
-          font-size: 3rem;
-          margin-bottom: 1rem;
-        }
-        .errorText {
-          color: var(--error-color);
-          margin-bottom: 1.5rem;
-          line-height: 1.5;
-        }
-        .retryButton {
-          padding: 0.75rem 1.5rem;
-          background: var(--error-color);
-          color: white;
-          border: none;
-          border-radius: 0.75rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: opacity 0.2s;
-        }
-        .retryButton:hover {
-          opacity: 0.9;
-        }
-        @keyframes spin {
-          to {
-            transform: rotate(360deg);
-          }
-        }
-        @media (max-width: 640px) {
-          .safeArea {
-            padding: 0.75rem;
-          }
-          .customerName {
-            font-size: 1rem;
-          }
-          .transactionDate {
-            font-size: 0.75rem;
-          }
-          .balance {
-            font-size: 1rem;
-          }
-          .amountInput {
-            padding: 0.75rem;
-          }
-          .transButton {
-            font-size: 0.875rem;
-            padding: 0.625rem;
-          }
-          .saveButton {
-            padding: 0.875rem;
-            font-size: 0.875rem;
-          }
-          .searchContainer {
-            margin-bottom: 1rem;
-            text-align: center;
-          }
-          .searchInput {
-            padding: 0.5rem;
-            width: 100%;
-            max-width: 400px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-          }
-        }
-      `}</style>
+          </div>
+
+        ) : (
+
+          /* Empty State */
+          <div className="rounded-2xl border border-gray-200 bg-white px-5 py-16 text-center shadow-sm">
+
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-purple-100">
+              <Search size={32} className="text-purple-700" />
+            </div>
+
+            <h3 className="mt-5 text-lg font-bold text-gray-800">
+              No Matching Customers Found
+            </h3>
+
+            <p className="mt-2 text-sm text-gray-500">
+              No customer records match your search.
+            </p>
+
+          </div>
+
+        )}
+
+      </div>
     </div>
   );
 };
