@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Building2,
@@ -9,17 +9,38 @@ import {
   Receipt,
   ArrowRight,
 } from 'lucide-react';
+import apiClient from '@/lib/api/apiClient';
 
 const CompanyCard: React.FC = () => {
   const router = useRouter();
+  const [checkingSession, setCheckingSession] = useState(true);
 
-  // Existing login check - unchanged
   useEffect(() => {
-    const isLoggedIn = localStorage.getItem('isLoggedIn');
+    let active = true;
 
-    if (isLoggedIn !== 'true') {
-      router.push('/SignIn');
-    }
+    const verifySession = async () => {
+      try {
+        const response = await apiClient.get('/auth/session');
+
+        if (!response.data.authenticated) {
+          router.replace('/SignIn');
+          return;
+        }
+      } catch {
+        router.replace('/SignIn');
+        return;
+      } finally {
+        if (active) {
+          setCheckingSession(false);
+        }
+      }
+    };
+
+    verifySession();
+
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   const sections = [
@@ -49,13 +70,18 @@ const CompanyCard: React.FC = () => {
     },
   ];
 
+  if (checkingSession) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <p className="text-gray-500">Verifying your session...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
-
-      {/* Main Container */}
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-12">
 
-        {/* Welcome Header */}
         <div className="mb-12">
           <div className="mb-3 flex items-center gap-2">
             <span className="h-1 w-8 rounded-full bg-green-600"></span>
@@ -74,7 +100,6 @@ const CompanyCard: React.FC = () => {
           </p>
         </div>
 
-        {/* Section Heading */}
         <div className="mb-6">
           <h2 className="text-lg font-bold text-gray-800">
             Your Workspace
@@ -85,9 +110,7 @@ const CompanyCard: React.FC = () => {
           </p>
         </div>
 
-        {/* Responsive Cards */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-
           {sections.map((section) => {
             const Icon = section.icon;
 
@@ -97,17 +120,13 @@ const CompanyCard: React.FC = () => {
                 onClick={() => router.push(section.path)}
                 className={`group flex min-h-44 cursor-pointer items-center justify-between rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${section.accent}`}
               >
-
                 <div className="flex items-center gap-5">
-
-                  {/* Icon */}
                   <div
                     className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl ${section.iconColor}`}
                   >
                     <Icon size={32} strokeWidth={1.8} />
                   </div>
 
-                  {/* Content */}
                   <div>
                     <h3 className="text-lg font-bold text-gray-800 transition-colors group-hover:text-green-700 sm:text-xl">
                       {section.title}
@@ -117,21 +136,16 @@ const CompanyCard: React.FC = () => {
                       {section.description}
                     </p>
                   </div>
-
                 </div>
 
-                {/* Arrow */}
                 <div className="ml-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-50 text-gray-400 transition-all group-hover:translate-x-1 group-hover:bg-green-50 group-hover:text-green-700">
                   <ArrowRight size={20} />
                 </div>
-
               </div>
             );
           })}
-
         </div>
 
-        {/* Footer */}
         <div className="mt-14 border-t border-gray-200 pt-6">
           <p className="text-center text-xs text-gray-400">
             © {new Date().getFullYear()} Om Sai Enterprises. All rights reserved.
